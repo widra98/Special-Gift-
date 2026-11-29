@@ -1,3 +1,4 @@
+import { AdventCalendar } from './advent.js?v=20261129';
 import { Features } from './features.js?v=20261017-albums';
 import { MoodsPanel } from './moods.js?v=20261016-moods';
 import { TogetherPanel } from './together.js?v=20261016-together';
@@ -9,6 +10,7 @@ import { BirthdayVideos } from './birthday-videos.js?v=20261017-v3';
 const api = new QuizApi(config);new BirthdayVideos(api);
 //const notes = new NotesPanel(api, config.supabaseUrl);
 const notes = new NotesPanel(api, config.supabaseUrl);
+const advent = new AdventCalendar(api);
 const features = new Features(api, config.supabaseUrl, () => refresh().catch(displayError));
 const moods = new MoodsPanel(api, config.supabaseUrl, displayError);
 const together = new TogetherPanel(api, config.supabaseUrl, displayError);
@@ -19,7 +21,7 @@ const el = (tag, className, text) => {
   if (text !== undefined) node.textContent = text;
   return node;
 };
-const views = ['menu', 'quiz', 'create', 'notes', 'wishes', 'mystery', 'gallery', 'rewards', 'match', 'moods', 'journal', 'mantra', 'care'];
+const views = ['menu', 'quiz', 'create', 'notes', 'wishes', 'mystery', 'gallery', 'rewards', 'match', 'moods', 'journal', 'mantra', 'care', 'advent'];
 let rewards = [];
 let state = null;
 let answer = null;
@@ -47,10 +49,11 @@ function showRoute(scroll = false) {
   for (const name of views) $(`view-${name}`).hidden = name !== currentView();
   if(state)moods.route(currentView());
   if(state)together.route(currentView());
+  if(state)advent.route(currentView(), state.me);
   if (scroll) window.scrollTo(0, 0);
 }
 function showLogin() {
-  notes.reset(); features.reset(); moods.reset(); together.reset();
+  advent.reset(); notes.reset(); features.reset(); moods.reset(); together.reset();
   state = null; answer = null; shownQuestion = null; draft = null; pendingReward = null; restoredFor = null;
   creating = false; redeeming = false;
   $('authenticated').hidden = true;
@@ -62,7 +65,7 @@ function showLogin() {
   $('sendQuestion').disabled = false;
   $('sendQuestion').textContent = 'Frage senden';
   status('composeStatus');
-  for (const id of ['quizBox', 'history', 'createdQuestions', 'coupons', 'shop']) $(id).replaceChildren();
+  for (const id of ['quizBox', 'history', 'partnerGuesses', 'createdQuestions', 'coupons', 'shop']) $(id).replaceChildren();
 }
 function displayError(error) {
   if (!api.session) { showLogin(); status('loginStatus', 'Bitte melde dich erneut an.', 'error'); }
@@ -168,6 +171,7 @@ function renderQuiz(reset = false) {
       const resultBox = el('div', 'result');
       resultBox.append(el('strong', '', result.is_correct ? 'Richtig! 1 Punkt.' : 'Leider falsch. Die Frage ist erledigt.'),
         el('p', '', `Richtige Antwort: ${question.options[result.correct_index]}`));
+      if (!result.is_correct) resultBox.append(el('p', '', `Dein Tipp: ${question.options[result.selected_index]}`));
       if (result.explanation) resultBox.append(el('p', '', result.explanation));
       const next = el('button', 'secondary', 'Weiter');
       next.onclick = async () => {
@@ -185,6 +189,26 @@ function renderQuiz(reset = false) {
     }
   };
 }
+function renderPartnerTips(items) {
+  const created = $('createdQuestions'), received = $('partnerGuesses');
+  created.replaceChildren(); received.replaceChildren();
+  if (!items.length) created.append(el('p', '', 'Du hast noch keine Frage gesendet.'));
+  const partner = state.partner?.name || 'Dein Gegenüber';
+  for (const item of items) {
+    const card = el('article', 'list-item');
+    const known = typeof item.is_correct === 'boolean';
+    const label = known ? (item.is_correct ? `${partner} hat richtig getippt` : `${partner} hat falsch getippt`)
+      : item.answered ? 'Bereits beantwortet' : `Wartet auf ${partner}`;
+    card.append(el('span', 'tag', label), el('strong', '', item.question));
+    if (known) {
+      card.append(el('p', '', `${partner}s Tipp: ${item.selected}`));
+      if (!item.is_correct) card.append(el('p', '', `Deine richtige Antwort: ${item.correct}`));
+      received.append(card.cloneNode(true));
+    }
+    created.append(card);
+  }
+  if (!received.childElementCount) received.append(el('p', '', `Hier siehst du die Ergebnisse, sobald ${partner} eine deiner Fragen beantwortet hat.`));
+}
 function renderLists() {
   const history = $('history'); history.replaceChildren();
   if (!state.history.length) history.append(el('p', '', 'Du hast noch keine Frage beantwortet.'));
@@ -194,12 +218,7 @@ function renderLists() {
       el('strong', '', item.question), el('p', '', `Deine Antwort: ${item.selected}`), el('p', '', `Lösung: ${item.correct}`));
     if (item.explanation) card.append(el('p', '', item.explanation)); history.append(card);
   }
-  const created = $('createdQuestions'); created.replaceChildren();
-  if (!state.created.length) created.append(el('p', '', 'Du hast noch keine Frage gesendet.'));
-  for (const item of state.created) {
-    const card = el('article', 'list-item');
-    card.append(el('span', 'tag', item.answered ? 'Bereits beantwortet' : 'Wartet auf eine Antwort'), el('strong', '', item.question)); created.append(card);
-  }
+  renderPartnerTips(state.created);
   const coupons = $('coupons'); coupons.replaceChildren();
   if (!state.coupons.length) coupons.append(el('p', '', 'Noch keine Gutscheine eingelöst.'));
   for (const item of state.coupons) {
@@ -289,6 +308,18 @@ $('logout').onclick = async () => {
   try { await together.beforeLogout(); epoch++; void api.logout(); showLogin(); status('globalStatus'); }
   finally { $('logout').disabled=false; }
 };
+// Nur die Tipp-Liste aktualisieren, damit eine angekreuzte Antwort im Quiz erhalten bleibt.
+let checkingTips = false;
+setInterval(async () => {
+  if (!state || document.hidden || checkingTips || refreshing || !['quiz','create'].includes(currentView())) return;
+  const owner = state.me.id, ticket = epoch;
+  checkingTips = true;
+  try {
+    const latest = await api.snapshot();
+    if (ticket === epoch && state?.me.id === owner) renderPartnerTips(latest.created);
+  } catch { /* Die nächste reguläre Aktualisierung versucht es erneut. */ }
+  finally { checkingTips = false; }
+}, 20000);
 window.addEventListener('hashchange', () => { showRoute(true); if (state) refresh().catch(displayError); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && state) refresh().catch(displayError); });
 window.addEventListener('online', () => { if (state) refresh().catch(displayError); });

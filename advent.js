@@ -1,0 +1,272 @@
+const element = (tag, text, cls) => {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+};
+function button(text, action, cls = 'secondary') {
+  const node = element('button', text, cls);
+  node.type = 'button';
+  node.onclick = action;
+  return node;
+}
+function field(parent, label, tag, value, maxLength) {
+  const wrap = element('label'), input = element(tag);
+  wrap.append(element('span', label), input);
+  if (maxLength) input.maxLength = maxLength;
+  if (value != null) input.value = value;
+  parent.append(wrap);
+  return input;
+}
+const formats = {
+  jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp', gif:'image/gif',
+  mp4:'video/mp4', webm:'video/webm', mov:'video/quicktime', mp3:'audio/mpeg', m4a:'audio/mp4',
+  ogg:'audio/ogg', opus:'audio/ogg', wav:'audio/wav', aac:'audio/aac', flac:'audio/flac'
+};
+const kinds = ['Nachricht','Aufgabe','Geschenkhinweis','Gutschein','Rätsel'];
+const captions = ['Portal','Kaffeetasse','Waage','Badminton','Nordpol','Pommes','Zombie','Sofa','Paar','Nikolausstiefel','Festliche Kostüme','Weihnachtsputz','Plätzchen','Berge','Strand','Käsefondue','Winterspaziergang','Süßigkeiten','Haustür','Burg','Wintertreffen','Hopfen','Flugreise','Weihnachtsbaum'];
+const bucket = 'rq-advent26';
+
+export class AdventCalendar {
+  constructor(api) {
+    this.api = api;
+    this.root = document.getElementById('adventPanel');
+    this.serial = 0;
+    this.urls = new Set();
+    const wake = () => { if (this.user && !document.hidden && this.screen === 'board') void this.board(); };
+    window.addEventListener('online', wake);
+    document.addEventListener('visibilitychange', wake);
+  }
+  route(name, user) {
+    if (name !== 'advent') { if (this.user) this.reset(); return; }
+    if (user.id === this.user?.id) return;
+    this.reset(); this.user = user; void this.board();
+  }
+  clear() {
+    clearTimeout(this.timer);
+    this.controller?.abort();
+    this.controller = new AbortController();
+    for (const url of this.urls) URL.revokeObjectURL(url);
+    this.urls.clear();
+    this.root.replaceChildren();
+    return ++this.serial;
+  }
+  reset() { this.clear(); this.user = null; this.screen = ''; this.state = null; }
+  rpc(action, data = {}) { return this.api.rpc('rq_advent26', {p_action:action, p_data:data}); }
+  issue(error, container = this.root) {
+    const message = error?.status === 404 ? 'Der Adventskalender ist noch nicht in der Datenbank eingerichtet.' : error.message;
+    const status = element('p', message, 'status error'); status.setAttribute('role','alert'); container.append(status);
+  }
+  heading(text, parent) {
+    const h = element('h2', text, 'ad-title'); h.tabIndex = -1; parent.append(h); return h;
+  }
+  async board(notice = '') {
+    const ticket = this.clear();
+    this.screen = 'board';
+    this.root.append(element('p','Kalender wird geöffnet …','status'));
+    try {
+      const result = await this.rpc('list');
+      if (ticket !== this.serial) return;
+      this.state = result;
+      this.root.replaceChildren();
+      this.root.append(element('p', result.editor ?
+        'Wähle ein Motiv, um das Türchen zu gestalten oder seinen Dezembertag zu tauschen.' :
+        'Für Richard. Ab dem 1. Dezember lässt sich jeden Tag um Mitternacht ein weiteres Türchen öffnen.', 'ad-intro'));
+      const grid = element('div',undefined,'ad-board');
+      for (const d of result.doors) {
+        const canOpen = result.editor || d.due;
+        const b = button('', () => void this.door(d), 'ad-door' + (!result.editor && d.due && !d.opened ? ' available':''));
+        b.disabled = !canOpen;
+        b.setAttribute('aria-label', `${d.day}. Dezember · ${captions[d.slot-1]} · ${result.editor ? (d.ready?'eingeplant':'Entwurf bearbeiten') : d.opened?'erneut öffnen':d.due?'öffnen':'verschlossen'}`);
+        const art = element('span',undefined,'ad-art');
+        const i = d.slot - 1;
+        art.style.backgroundPosition = `${(i%6)*20}% ${(91 + Math.floor(i/6)*191.5)/(857-191.5)*100}%`;
+        b.append(art,element('span',String(d.day),'ad-day'));
+        if (d.opened || (result.editor && d.ready)) b.append(element('span','✓','ad-mark'));
+        grid.append(b);
+      }
+      this.root.append(grid);
+      const count = result.doors.filter(d=>result.editor?d.ready:d.opened).length;
+      this.root.append(element('p',result.editor ? `${count} von 24 Türchen eingeplant. Entwürfe bleiben für dich sichtbar.` :
+        `${count} von 24 Türchen geöffnet.`, 'ad-note'));
+      if (notice) this.root.append(element('p', notice, 'status success'));
+      const remaining = Date.parse(result.next_midnight) - Date.parse(result.server_now);
+      this.timer = setTimeout(() => { if (this.screen === 'board') void this.board(); }, Math.max(100, remaining+80));
+    } catch (error) {
+      if (ticket !== this.serial) return;
+      this.root.replaceChildren(); this.issue(error); this.root.append(button('Erneut laden',()=>void this.board()));
+    }
+  }
+  async door(d) {
+    const ticket = this.clear(); this.screen = 'door';
+    const back = button('Zur Kalenderübersicht', () => void this.board(), 'text-btn');
+    this.root.append(back);
+    try {
+      const record = await this.rpc(this.state.editor?'edit':'open', {slot:d.slot,day:d.day});
+      if (ticket !== this.serial) return;
+      if (this.state.editor) { back.remove(); this.edit(record,ticket); return; }
+      const box = element('article',undefined,'ad-box'); this.root.append(box);
+      if (record.empty) {
+        this.heading(`${d.day}. Dezember`,box).focus();
+        box.append(element('p','Kira gestaltet dieses Türchen noch. Schau später noch einmal vorbei.')); return;
+      }
+      this.showContent(box,record,false,ticket);
+      box.querySelector('h2')?.focus();
+    } catch(error) { if (ticket === this.serial) this.issue(error); }
+  }
+  async storage(path, init, ticket) {
+    await this.api.refreshSession();
+    if (ticket !== this.serial) throw new Error('Ansicht geschlossen.');
+    const res = await this.api.fetch(this.api.url+'/storage/v1/'+path,{
+      ...init, signal:this.controller.signal, credentials:'omit', cache:'no-store',
+      headers:{apikey:this.api.key,Authorization:'Bearer '+this.api.session.access_token,...init.headers}
+    });
+    if (!res.ok) {
+      const info = await res.json().catch(()=>({}));
+      throw new Error(info.message || 'Datei konnte nicht übertragen werden.');
+    }
+    return res;
+  }
+  async signed(path,ticket) {
+    const response = await this.storage('object/sign/'+bucket+'/'+path, {
+      method:'POST', headers:{'Content-Type':'application/json'},body:JSON.stringify({expiresIn:3600})
+    },ticket);
+    const {signedURL} = await response.json();
+    if (!signedURL?.startsWith('/object/sign/')) throw new Error('Die Datei hat keinen gültigen Abspiellink.');
+    return this.api.url+'/storage/v1'+signedURL;
+  }
+  showContent(box, data, preview, ticket) {
+    box.append(element('p', `${data.day}. Dezember · ${data.kind}`, 'eyebrow'));
+    this.heading(data.title || `Türchen ${data.day}`,box);
+    if (data.body) box.append(element('p',data.body,'ad-body'));
+    for (const file of data.media) {
+      const fig=element('figure',undefined,'ad-media');
+      const tag=file.type.startsWith('image/')?'img':file.type.startsWith('audio/')?'audio':'video';
+      const media=element(tag);
+      if (tag==='img') media.alt=file.name; else {media.controls=true;media.preload='metadata';media.playsInline=true;}
+      fig.append(media,element('figcaption',file.name));box.append(fig);
+      if (file.file) {
+        const url=URL.createObjectURL(file.file); this.urls.add(url);media.src=url;
+      } else {
+        this.signed(file.path,ticket).then(url=>{if (ticket===this.serial && fig.isConnected) media.src=url;})
+          .catch(error=>{if(ticket===this.serial && fig.isConnected) this.issue(error,fig);});
+      }
+    }
+    if (data.kind!=='Rätsel' || !data.puzzle) return;
+    const game=element('form',undefined,'ad-puzzle');box.append(game);
+    const guess=field(game,data.puzzle,'input','',160);guess.required=true;
+    const send=element('button','Lösung prüfen','secondary');send.type='submit';
+    const feedback=element('p','','status');feedback.setAttribute('role','status');game.append(send,feedback);
+    const solved = bonus => {guess.disabled=true;send.hidden=true;feedback.textContent='Richtig! '+(bonus || 'Du hast das Rätsel gelöst.');};
+    if(data.solved && !preview) solved(data.bonus);
+    game.onsubmit=async event=>{
+      event.preventDefault();send.disabled=true;
+      try {
+        const result=preview ? {solved:guess.value.trim().toLowerCase()===data.answer.trim().toLowerCase(),bonus:data.bonus}
+          : await this.rpc('guess',{slot:data.slot,day:data.day,guess:guess.value.trim()});
+        if(ticket!==this.serial) return;
+        if(result.solved) solved(result.bonus); else feedback.textContent='Noch nicht ganz. Versuch es noch einmal.';
+      } catch(error) {feedback.textContent=error.message;} finally {send.disabled=false;}
+    };
+  }
+  edit(record,ticket) {
+    const box=element('section',undefined,'ad-box'); this.root.append(box);
+    this.heading('Kiras Werkzeugkasten',box).focus();
+    const form=element('form'), fields=element('fieldset');form.append(fields);box.append(form);
+    const day=field(fields,'Dezembertag','select');
+    for (const d of [...this.state.doors].sort((a,b)=>a.day-b.day)) {
+      const option=new Option(`${d.day}. Dezember · ${captions[d.slot-1]}`,String(d.day));
+      option.disabled=d.opened && d.slot!==record.slot;day.append(option);
+    }
+    day.value=String(record.day);day.disabled=!!record.opened_at;
+    const swap=element('p','','field-hint');fields.append(swap);
+    const showSwap=()=>{const other=this.state.doors.find(d=>d.day===Number(day.value));
+      swap.textContent=Number(day.value)===record.day?'Motiv: '+captions[record.slot-1]:
+        `Beim Speichern tauschen die beiden Motive ihre Tage. „${captions[other.slot-1]}“ rückt auf den ${record.day}. Dezember.`;};
+    day.onchange=showSwap;showSwap();
+    const kind=field(fields,'Art der Überraschung','select');for(const k of kinds)kind.append(new Option(k,k));kind.value=record.kind;
+    const title=field(fields,'Titel','input',record.title,120);
+    const body=field(fields,'Dein Text für Richard','textarea',record.body,5000);body.rows=4;
+    const puzzleFields=element('div',undefined,'ad-puzzle');fields.append(puzzleFields);
+    const puzzle=field(puzzleFields,'Rätselfrage','input',record.puzzle,500);
+    const answer=field(puzzleFields,'Lösungswort','input',record.answer,160);
+    const bonus=field(puzzleFields,'Überraschung nach der richtigen Lösung','textarea',record.bonus,1000);
+    const toggle=()=>{puzzleFields.hidden=kind.value!=='Rätsel';};kind.onchange=toggle;toggle();
+    const upload=field(fields,'Bilder, Videos oder Audio hinzufügen','input');upload.type='file';upload.multiple=true;
+    upload.accept=Object.keys(formats).map(s=>'.'+s).join(',');
+    fields.append(element('p','Bis zu zwölf Dateien pro Türchen, jeweils bis 50 MB. Du kannst Text und Medien kombinieren.','field-hint'));
+    const stagedPaths=new Set(), files=[...record.media], fileList=element('div');fields.append(fileList);
+    const actions=element('div',undefined,'ad-actions'), feedback=element('p','','status'), preview=element('div');
+    feedback.setAttribute('role','status');
+    const refreshFiles=()=>{fileList.replaceChildren();for(const f of files){
+      const row=element('div',undefined,'ad-file');
+      row.append(element('span',f.name),button('Entfernen',()=>{files.splice(files.indexOf(f),1);refreshFiles();dirty=true;},'text-btn'));fileList.append(row);
+    }};
+    refreshFiles();
+    let dirty=false, busy=false, lastSave=null;
+    form.addEventListener('input',()=>{dirty=true;});
+    upload.onchange=()=>{
+      feedback.textContent='';
+      const chosen=Array.from(upload.files);upload.value='';
+      if(chosen.length+files.length>12){feedback.textContent='Bitte höchstens zwölf Dateien auswählen.';return;}
+      const additions=[];
+      for(const file of chosen){
+        const ext=file.name.split('.').at(-1)?.toLowerCase();
+        let type=formats[ext];if(ext==='webm' && file.type.startsWith('audio/'))type='audio/webm';
+        if(!type || !file.size || file.size>52428800){feedback.textContent=`„${file.name}“: Format nicht unterstützt, Datei leer oder größer als 50 MB.`;return;}
+        additions.push({path:record.slot+'/'+crypto.randomUUID()+'.'+ext,name:file.name.slice(0,200),type,file});
+      }
+      files.push(...additions);dirty=true;refreshFiles();
+    };
+    const data=ready=>({slot:record.slot,rev:record.rev,day:Number(day.value),target:this.state.doors.find(d=>d.day===Number(day.value)).slot,
+      kind:kind.value,title:title.value,body:body.value,media:files,puzzle:kind.value==='Rätsel'?puzzle.value:'',answer:kind.value==='Rätsel'?answer.value:'',bonus:kind.value==='Rätsel'?bonus.value:'',ready});
+    const showPreview=button('Vorschau für Richard',()=>{
+      preview.replaceChildren();preview.className='ad-preview';this.showContent(preview,data(false),true,ticket);preview.scrollIntoView({block:'start'});
+    });
+    const save=async ready=>{
+      if(busy) return;
+      const payload=data(ready);
+      if(ready && !payload.body.trim() && !files.length && !payload.puzzle.trim()){feedback.textContent='Füge zuerst Text, eine Datei oder ein Rätsel hinzu.';return;}
+      if(ready && payload.kind==='Rätsel' && (!payload.puzzle.trim() || !payload.answer.trim())){feedback.textContent='Für das Rätsel fehlen Frage oder Lösungswort.';return;}
+      busy=true;fields.disabled=true;back.disabled=true;
+      try {
+        for(const [i,f] of files.entries()) {
+          if(!f.file || f.uploaded)continue;
+          feedback.textContent=`Datei ${i+1} von ${files.length} wird hochgeladen …`;
+          try {
+            await this.storage('object/'+bucket+'/'+f.path,{method:'POST',headers:{'Content-Type':f.type,'Cache-Control':'max-age=0'},body:f.file},ticket);
+          } catch(error) {
+            // Bei verlorener Bestätigung belegt ein signierbares Objekt unter derselben UUID den Upload.
+            try {await this.signed(f.path,ticket);} catch {throw error;}
+          }
+          f.uploaded=true;stagedPaths.add(f.path);
+        }
+        payload.media=files.map(({path,name,type})=>({path,name,type}));
+        feedback.textContent='Türchen wird gespeichert …';if(ticket!==this.serial)return;
+        const fingerprint=JSON.stringify(payload);
+        if (lastSave?.fingerprint!==fingerprint) lastSave={fingerprint,id:crypto.randomUUID()};
+        payload.operation=lastSave.id;
+        await this.rpc('save',payload);
+        const candidates=new Set([...record.media.map(f=>f.path),...stagedPaths]);
+        const removed=[...candidates].filter(path=>!files.some(f=>f.path===path));
+        if(removed.length && ticket===this.serial) await this.removeFiles(removed,ticket).catch(()=>{});
+        if(ticket===this.serial) await this.board(ready?`Türchen für den ${payload.day}. Dezember eingeplant.`:'Entwurf gespeichert.');
+      } catch(error) {if(ticket===this.serial)feedback.textContent=error.message;}
+      finally {busy=false;fields.disabled=false;back.disabled=false;}
+    };
+    const back=button('Zur Kalenderübersicht',async()=>{
+      if(dirty && !confirm('Ungespeicherte Änderungen verwerfen?'))return;
+      const staged=[...stagedPaths];
+      if(staged.length) await this.removeFiles(staged,ticket).catch(()=>{});
+      if(ticket===this.serial)void this.board();
+    },'text-btn');
+    box.before(back);
+    fields.append(actions);actions.append(showPreview);
+    if(!record.opened_at)actions.append(button('Als Entwurf speichern',()=>void save(false)));
+    actions.append(button(record.opened_at?'Änderungen speichern':'Für den Tag einplanen',()=>void save(true),'primary'));
+    form.onsubmit=e=>e.preventDefault();box.append(feedback,preview);
+  }
+  removeFiles(paths,ticket) {
+    return this.storage('object/'+bucket,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefixes:paths})},ticket);
+  }
+}
