@@ -26,6 +26,7 @@ const formats = {
 const kinds = ['Nachricht','Aufgabe','Geschenkhinweis','Gutschein','Rätsel'];
 const captions = ['Portal','Kaffeetasse','Waage','Badminton','Nordpol','Pommes','Zombie','Sofa','Paar','Nikolausstiefel','Festliche Kostüme','Weihnachtsputz','Plätzchen','Berge','Strand','Käsefondue','Winterspaziergang','Süßigkeiten','Haustür','Burg','Wintertreffen','Hopfen','Flugreise','Weihnachtsbaum'];
 const bucket = 'rq-advent26';
+const decemberDays = Array.from({length: 24}, (_, i) => i + 1);
 
 export class AdventCalendar {
   constructor(api) {
@@ -70,18 +71,22 @@ export class AdventCalendar {
       this.state = result;
       this.root.replaceChildren();
       this.root.append(element('p', result.editor ?
-        'Wähle ein Motiv, um das Türchen zu gestalten oder seinen Dezembertag zu tauschen.' :
-        'Für Richard. Ab dem 1. Dezember lässt sich jeden Tag um Mitternacht ein weiteres Türchen öffnen.', 'ad-intro'));
+        'Wähle ein Motiv. Du kannst es als Entwurf speichern und den Dezembertag später festlegen.' :
+        'Für Richard. Eingeplante Türchen öffnen sich an ihrem Dezembertag ab Mitternacht.', 'ad-intro'));
       const grid = element('div',undefined,'ad-board');
       for (const d of result.doors) {
-        const canOpen = result.editor || d.due;
+        const canOpen = result.editor || (d.day != null && d.due);
         const b = button('', () => void this.door(d), 'ad-door' + (!result.editor && d.due && !d.opened ? ' available':''));
         b.disabled = !canOpen;
-        b.setAttribute('aria-label', `${d.day}. Dezember · ${captions[d.slot-1]} · ${result.editor ? (d.ready?'eingeplant':'Entwurf bearbeiten') : d.opened?'erneut öffnen':d.due?'öffnen':'verschlossen'}`);
+        const date = d.day == null ? 'Ohne Datum' : `${d.day}. Dezember`;
+        const status = result.editor ? (d.ready ? 'eingeplant' : 'Entwurf bearbeiten') :
+          d.opened ? 'erneut öffnen' : canOpen ? 'öffnen' : 'verschlossen';
+        b.setAttribute('aria-label', `${date} · ${captions[d.slot-1]} · ${status}`);
         const art = element('span',undefined,'ad-art');
         const i = d.slot - 1;
         art.style.backgroundPosition = `${(i%6)*20}% ${(91 + Math.floor(i/6)*191.5)/(857-191.5)*100}%`;
-        b.append(art,element('span',String(d.day),'ad-day'));
+        b.append(art);
+        if (d.day != null) b.append(element('span',String(d.day),'ad-day'));
         if (d.opened || (result.editor && d.ready)) b.append(element('span','✓','ad-mark'));
         grid.append(b);
       }
@@ -136,8 +141,9 @@ export class AdventCalendar {
     return this.api.url+'/storage/v1'+signedURL;
   }
   showContent(box, data, preview, ticket) {
-    box.append(element('p', `${data.day}. Dezember · ${data.kind}`, 'eyebrow'));
-    this.heading(data.title || `Türchen ${data.day}`,box);
+    const date = data.day == null ? 'Ohne Datum' : `${data.day}. Dezember`;
+    box.append(element('p', `${date} · ${data.kind}`, 'eyebrow'));
+    this.heading(data.title || captions[data.slot-1],box);
     if (data.body) box.append(element('p',data.body,'ad-body'));
     for (const file of data.media) {
       const fig=element('figure',undefined,'ad-media');
@@ -173,17 +179,31 @@ export class AdventCalendar {
     const box=element('section',undefined,'ad-box'); this.root.append(box);
     this.heading('Kiras Werkzeugkasten',box).focus();
     const form=element('form'), fields=element('fieldset');form.append(fields);box.append(form);
-    const day=field(fields,'Dezembertag','select');
-    for (const d of [...this.state.doors].sort((a,b)=>a.day-b.day)) {
-      const option=new Option(`${d.day}. Dezember · ${captions[d.slot-1]}`,String(d.day));
-      option.disabled=d.opened && d.slot!==record.slot;day.append(option);
+    const day = field(fields, 'Dezembertag', 'select');
+    const byDay = new Map(this.state.doors.filter(d => d.day != null).map(d => [d.day, d]));
+    day.append(new Option('Noch kein Datum', ''));
+    for (const value of decemberDays) {
+      const assigned = byDay.get(value);
+      const label = assigned && assigned.slot !== record.slot ? ` · ${captions[assigned.slot-1]}` : '';
+      const option = new Option(`${value}. Dezember${label}`, String(value));
+      option.disabled = Boolean(label && (assigned.opened || record.day == null));
+      day.append(option);
     }
-    day.value=String(record.day);day.disabled=!!record.opened_at;
-    const swap=element('p','','field-hint');fields.append(swap);
-    const showSwap=()=>{const other=this.state.doors.find(d=>d.day===Number(day.value));
-      swap.textContent=Number(day.value)===record.day?'Motiv: '+captions[record.slot-1]:
-        `Beim Speichern tauschen die beiden Motive ihre Tage. „${captions[other.slot-1]}“ rückt auf den ${record.day}. Dezember.`;};
-    day.onchange=showSwap;showSwap();
+    day.value = record.day == null ? '' : String(record.day);
+    day.disabled = Boolean(record.opened_at);
+    const dateHint = element('p', '', 'field-hint');
+    fields.append(dateHint);
+    const selectedDay = () => day.value ? Number(day.value) : null;
+    const showDay = () => {
+      const value = selectedDay();
+      const other = byDay.get(value);
+      if (value == null) dateHint.textContent = 'Du kannst dieses Motiv ohne Datum als Entwurf speichern.';
+      else if (other && other.slot !== record.slot) {
+        dateHint.textContent = `Beim Speichern wechselt „${captions[other.slot-1]}“ auf den ${record.day}. Dezember.`;
+      } else dateHint.textContent = `Motiv: ${captions[record.slot-1]}`;
+    };
+    day.onchange = showDay;
+    showDay();
     const kind=field(fields,'Art der Überraschung','select');for(const k of kinds)kind.append(new Option(k,k));kind.value=record.kind;
     const title=field(fields,'Titel','input',record.title,120);
     const body=field(fields,'Dein Text für Richard','textarea',record.body,5000);body.rows=4;
@@ -218,7 +238,7 @@ export class AdventCalendar {
       }
       files.push(...additions);dirty=true;refreshFiles();
     };
-    const data=ready=>({slot:record.slot,rev:record.rev,day:Number(day.value),target:this.state.doors.find(d=>d.day===Number(day.value)).slot,
+    const data=ready=>({slot:record.slot,rev:record.rev,day:selectedDay(),target:byDay.get(selectedDay())?.slot ?? null,
       kind:kind.value,title:title.value,body:body.value,media:files,puzzle:kind.value==='Rätsel'?puzzle.value:'',answer:kind.value==='Rätsel'?answer.value:'',bonus:kind.value==='Rätsel'?bonus.value:'',ready});
     const showPreview=button('Vorschau für Richard',()=>{
       preview.replaceChildren();preview.className='ad-preview';this.showContent(preview,data(false),true,ticket);preview.scrollIntoView({block:'start'});
@@ -226,6 +246,11 @@ export class AdventCalendar {
     const save=async ready=>{
       if(busy) return;
       const payload=data(ready);
+      if (ready && payload.day == null) {
+        feedback.textContent = 'Wähle zuerst einen Dezembertag.';
+        day.focus();
+        return;
+      }
       if(ready && !payload.body.trim() && !files.length && !payload.puzzle.trim()){feedback.textContent='Füge zuerst Text, eine Datei oder ein Rätsel hinzu.';return;}
       if(ready && payload.kind==='Rätsel' && (!payload.puzzle.trim() || !payload.answer.trim())){feedback.textContent='Für das Rätsel fehlen Frage oder Lösungswort.';return;}
       busy=true;fields.disabled=true;back.disabled=true;

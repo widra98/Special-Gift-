@@ -1,4 +1,4 @@
-import { AdventCalendar } from './advent.js?v=20261129';
+import { AdventCalendar } from './advent.js?v=20261129-datumswahl';
 import { Features } from './features.js?v=20261017-albums';
 import { MoodsPanel } from './moods.js?v=20261016-moods';
 import { TogetherPanel } from './together.js?v=20261016-together';
