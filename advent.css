@@ -28,3 +28,10 @@
 .ad-preview {margin-top:14px;border-top:1px solid #71684e;padding-top:14px}
 .ad-puzzle {border-left:3px solid #e1b96d;padding-left:14px;margin:18px 0}.ad-puzzle .status {color:#f2d499}
 @media(max-width:620px){.ad-board{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ad-door.veiled {background:#302c28}
+.ad-door.veiled .ad-art {filter:blur(19px);transform:scale(1.34);opacity:.69}
+.ad-door.veiled::after {content:"";position:absolute;inset:0;pointer-events:none;background:#22161130;z-index:-1}
+.ad-door.available {border:2px solid #ffe4a0;box-shadow:none}
+.ad-preview-tile {width:min(190px,100%);margin:16px 0}
+.ad-preview-tile .ad-door {display:block;width:100%}
+#adventPanel .ad-favorites {margin:0 0 10px;font-size:clamp(1.45rem,6vw,2rem);line-height:1.2}

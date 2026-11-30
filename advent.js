@@ -34,7 +34,11 @@ export class AdventCalendar {
     this.root = document.getElementById('adventPanel');
     this.serial = 0;
     this.urls = new Set();
-    const wake = () => { if (this.user && !document.hidden && this.screen === 'board') void this.board(); };
+    const wake = () => {
+      if (!this.user || document.hidden) return;
+      if (this.screen === 'board') void this.board();
+      else if (this.waitingDoor) void this.door(this.waitingDoor);
+    };
     window.addEventListener('online', wake);
     document.addEventListener('visibilitychange', wake);
   }
@@ -45,6 +49,7 @@ export class AdventCalendar {
   }
   clear() {
     clearTimeout(this.timer);
+    this.waitingDoor = null;
     this.controller?.abort();
     this.controller = new AbortController();
     for (const url of this.urls) URL.revokeObjectURL(url);
@@ -61,7 +66,7 @@ export class AdventCalendar {
   heading(text, parent) {
     const h = element('h2', text, 'ad-title'); h.tabIndex = -1; parent.append(h); return h;
   }
-  async board(notice = '') {
+  async board(notice = '', focusDay = null) {
     const ticket = this.clear();
     this.screen = 'board';
     this.root.append(element('p','Kalender wird geöffnet …','status'));
@@ -71,26 +76,17 @@ export class AdventCalendar {
       this.state = result;
       this.root.replaceChildren();
       this.root.append(element('p', result.editor ?
-        'Wähle ein Motiv. Du kannst es als Entwurf speichern und den Dezembertag später festlegen.' :
-        'Für Richard. Eingeplante Türchen öffnen sich an ihrem Dezembertag ab Mitternacht.', 'ad-intro'));
+        'Wähle ein Motiv und hinterlege ein Rätsel für Richard. Den Dezembertag kannst du später festlegen.' :
+        'Ab Mitternacht erscheint die Zahl des nächsten eingeplanten Türchens. Löse sein Rätsel, um das Motiv zu enthüllen.', 'ad-intro'));
+      if (!result.editor) {
+        this.root.append(element('h2', 'Richards Favorites', 'ad-title ad-favorites'));
+      }
       const grid = element('div',undefined,'ad-board');
-      for (const d of result.doors) {
-        const canOpen = result.editor || (d.day != null && d.due);
-        const b = button('', () => void this.door(d), 'ad-door' + (!result.editor && d.due && !d.opened ? ' available':''));
-        b.disabled = !canOpen;
-        const date = d.day == null ? 'Ohne Datum' : `${d.day}. Dezember`;
-        const status = result.editor ? (d.ready ? 'eingeplant' : 'Entwurf bearbeiten') :
-          d.opened ? 'erneut öffnen' : canOpen ? 'öffnen' : 'verschlossen';
-        b.setAttribute('aria-label', `${date} · ${captions[d.slot-1]} · ${status}`);
-        const art = element('span',undefined,'ad-art');
-        const i = d.slot - 1;
-        art.style.backgroundPosition = `${(i%6)*20}% ${(91 + Math.floor(i/6)*191.5)/(857-191.5)*100}%`;
-        b.append(art);
-        if (d.day != null) b.append(element('span',String(d.day),'ad-day'));
-        if (d.opened || (result.editor && d.ready)) b.append(element('span','✓','ad-mark'));
-        grid.append(b);
+      for (const door of result.doors) {
+        grid.append(this.tile(door, result.editor, () => void this.door(door)));
       }
       this.root.append(grid);
+      if (focusDay != null) grid.querySelector(`[data-day="${focusDay}"]`)?.focus();
       const count = result.doors.filter(d=>result.editor?d.ready:d.opened).length;
       this.root.append(element('p',result.editor ? `${count} von 24 Türchen eingeplant. Entwürfe bleiben für dich sichtbar.` :
         `${count} von 24 Türchen geöffnet.`, 'ad-note'));
@@ -102,22 +98,96 @@ export class AdventCalendar {
       this.root.replaceChildren(); this.issue(error); this.root.append(button('Erneut laden',()=>void this.board()));
     }
   }
+  tile(door, editor, action) {
+    const visible = editor || door.solved || door.opened;
+    const day = editor || door.due ? door.day : null;
+    const canOpen = editor || (day != null && door.due);
+    const tile = button('', action, 'ad-door');
+    tile.classList.toggle('veiled', !visible);
+    tile.classList.toggle('available', !editor && canOpen && !door.opened);
+    tile.disabled = !canOpen;
+    const caption = visible ? captions[door.slot - 1] : 'Verschlossenes Motiv';
+    const date = day == null ? 'Ohne Datum' : `${day}. Dezember`;
+    const status = editor ? (door.ready ? 'eingeplant' : 'Entwurf bearbeiten') :
+      door.opened ? 'erneut öffnen' : visible ? 'Überraschung öffnen' : canOpen ? 'Rätsel lösen' : 'verschlossen';
+    const label = day == null && !editor ? 'Verschlossenes Türchen' : `${date} · ${caption} · ${status}`;
+    tile.setAttribute('aria-label', label);
+    if (day != null) tile.dataset.day = String(day);
+    const art = element('span', undefined, 'ad-art');
+    art.setAttribute('aria-hidden', 'true');
+    const i = door.slot - 1;
+    art.style.backgroundPosition = `${(i % 6) * 20}% ${(91 + Math.floor(i / 6) * 191.5) / (857 - 191.5) * 100}%`;
+    tile.append(art);
+    if (day != null) tile.append(element('span', String(day), 'ad-day'));
+    if (door.opened || (editor && door.ready)) tile.append(element('span', '✓', 'ad-mark'));
+    return tile;
+  }
   async door(d) {
-    const ticket = this.clear(); this.screen = 'door';
+    const ticket = this.clear();
+    this.screen = 'door';
     const back = button('Zur Kalenderübersicht', () => void this.board(), 'text-btn');
     this.root.append(back);
+    const editor = this.state.editor;
+    const unlocked = d.solved || d.opened;
     try {
-      const record = await this.rpc(this.state.editor?'edit':'open', {slot:d.slot,day:d.day});
+      const record = await this.rpc(editor ? 'edit' : unlocked ? 'open' : 'challenge', {slot: d.slot, day: d.day});
       if (ticket !== this.serial) return;
-      if (this.state.editor) { back.remove(); this.edit(record,ticket); return; }
-      const box = element('article',undefined,'ad-box'); this.root.append(box);
-      if (record.empty) {
-        this.heading(`${d.day}. Dezember`,box).focus();
-        box.append(element('p','Kira gestaltet dieses Türchen noch. Schau später noch einmal vorbei.')); return;
+      if (editor) { back.remove(); this.edit(record, ticket); return; }
+      const box = element('article', undefined, 'ad-box');
+      this.root.append(box);
+      if (unlocked) {
+        this.showContent(box, record, ticket);
+        box.querySelector('h2')?.focus();
+        return;
       }
-      this.showContent(box,record,false,ticket);
-      box.querySelector('h2')?.focus();
-    } catch(error) { if (ticket === this.serial) this.issue(error); }
+      if (record.waiting) {
+        this.heading(`${d.day}. Dezember`, box).focus();
+        box.append(element('p', record.waiting, 'ad-body'));
+        this.waitingDoor = d;
+        this.timer = setTimeout(() => {
+          if (ticket === this.serial) void this.door(d);
+        }, Math.max(100, Number(record.retry_after_ms) + 80));
+        return;
+      }
+      this.heading(`Rätsel für den ${d.day}. Dezember`, box).focus();
+      if (record.solved) {
+        await this.board('Das Bild ist frei. Tippe auf das Türchen für deine Überraschung.', d.day);
+      } else if (record.empty) {
+        box.append(element('p', 'Kira gestaltet dieses Rätsel noch. Schau später noch einmal vorbei.'));
+      } else {
+        this.puzzleForm(box, record.puzzle,
+          guess => this.rpc('guess', {slot: d.slot, day: d.day, guess}),
+          () => this.board('Richtig! Tippe auf das jetzt sichtbare Motiv für deine Überraschung.', d.day),
+          ticket);
+      }
+    } catch (error) {
+      if (ticket === this.serial) this.issue(error);
+    }
+  }
+  puzzleForm(box, question, check, onSolved, ticket) {
+    const form = element('form', undefined, 'ad-puzzle');
+    const guess = field(form, question, 'input', '', 160);
+    guess.required = true;
+    const send = element('button', 'Lösung prüfen', 'primary');
+    send.type = 'submit';
+    const feedback = element('p', '', 'status');
+    feedback.setAttribute('role', 'status');
+    form.append(send, feedback);
+    box.append(form);
+    form.onsubmit = async event => {
+      event.preventDefault();
+      send.disabled = true;
+      try {
+        const result = await check(guess.value.trim());
+        if (ticket !== this.serial || !form.isConnected) return;
+        if (result.solved) await onSolved();
+        else feedback.textContent = 'Noch nicht ganz. Versuch es noch einmal.';
+      } catch (error) {
+        if (ticket === this.serial && form.isConnected) feedback.textContent = error.message;
+      } finally {
+        send.disabled = false;
+      }
+    };
   }
   async storage(path, init, ticket) {
     await this.api.refreshSession();
@@ -140,7 +210,7 @@ export class AdventCalendar {
     if (!signedURL?.startsWith('/object/sign/')) throw new Error('Die Datei hat keinen gültigen Abspiellink.');
     return this.api.url+'/storage/v1'+signedURL;
   }
-  showContent(box, data, preview, ticket) {
+  showContent(box, data, ticket) {
     const date = data.day == null ? 'Ohne Datum' : `${data.day}. Dezember`;
     box.append(element('p', `${date} · ${data.kind}`, 'eyebrow'));
     this.heading(data.title || captions[data.slot-1],box);
@@ -158,22 +228,36 @@ export class AdventCalendar {
           .catch(error=>{if(ticket===this.serial && fig.isConnected) this.issue(error,fig);});
       }
     }
-    if (data.kind!=='Rätsel' || !data.puzzle) return;
-    const game=element('form',undefined,'ad-puzzle');box.append(game);
-    const guess=field(game,data.puzzle,'input','',160);guess.required=true;
-    const send=element('button','Lösung prüfen','secondary');send.type='submit';
-    const feedback=element('p','','status');feedback.setAttribute('role','status');game.append(send,feedback);
-    const solved = bonus => {guess.disabled=true;send.hidden=true;feedback.textContent='Richtig! '+(bonus || 'Du hast das Rätsel gelöst.');};
-    if(data.solved && !preview) solved(data.bonus);
-    game.onsubmit=async event=>{
-      event.preventDefault();send.disabled=true;
-      try {
-        const result=preview ? {solved:guess.value.trim().toLowerCase()===data.answer.trim().toLowerCase(),bonus:data.bonus}
-          : await this.rpc('guess',{slot:data.slot,day:data.day,guess:guess.value.trim()});
-        if(ticket!==this.serial) return;
-        if(result.solved) solved(result.bonus); else feedback.textContent='Noch nicht ganz. Versuch es noch einmal.';
-      } catch(error) {feedback.textContent=error.message;} finally {send.disabled=false;}
+    if (data.bonus) box.append(element('p', data.bonus, 'ad-body'));
+  }
+  previewDoor(box, data, ticket) {
+    box.replaceChildren();
+    box.className = 'ad-preview';
+    this.heading('Vorschau für Richard', box);
+    if (!data.puzzle.trim() || !data.answer.trim()) {
+      box.append(element('p', 'Trage Rätsel und Lösungswort ein, um die Freischaltung auszuprobieren.'));
+      return;
+    }
+    const showTile = solved => {
+      tileBox.replaceChildren(this.tile({...data, day: data.day ?? 1, due: true, solved}, false, () => {
+        if (solved) {
+          content.replaceChildren();
+          this.showContent(content, data, ticket);
+        } else {
+          content.querySelector('input')?.focus();
+        }
+      }));
     };
+    const tileBox = element('div', undefined, 'ad-preview-tile');
+    const content = element('div');
+    box.append(tileBox, content);
+    showTile(false);
+    this.puzzleForm(content, data.puzzle, async guess => ({
+      solved: data.answer.split('|').some(value => value.trim() && value.trim().toLowerCase() === guess.toLowerCase()),
+    }), () => {
+      showTile(true);
+      content.replaceChildren(element('p', 'Richtig! Tippe jetzt auf das sichtbare Motiv.'));
+    }, ticket);
   }
   edit(record,ticket) {
     const box=element('section',undefined,'ad-box'); this.root.append(box);
@@ -210,8 +294,8 @@ export class AdventCalendar {
     const puzzleFields=element('div',undefined,'ad-puzzle');fields.append(puzzleFields);
     const puzzle=field(puzzleFields,'Rätselfrage','input',record.puzzle,500);
     const answer=field(puzzleFields,'Lösungswort','input',record.answer,160);
-    const bonus=field(puzzleFields,'Überraschung nach der richtigen Lösung','textarea',record.bonus,1000);
-    const toggle=()=>{puzzleFields.hidden=kind.value!=='Rätsel';};kind.onchange=toggle;toggle();
+    puzzleFields.append(element('p', 'Mehrere gültige Antworten trennst du mit |.', 'field-hint'));
+    const bonus=field(fields,'Zusätzlicher Text in der Überraschung','textarea',record.bonus,1000);
     const upload=field(fields,'Bilder, Videos oder Audio hinzufügen','input');upload.type='file';upload.multiple=true;
     upload.accept=Object.keys(formats).map(s=>'.'+s).join(',');
     fields.append(element('p','Bis zu zwölf Dateien pro Türchen, jeweils bis 50 MB. Du kannst Text und Medien kombinieren.','field-hint'));
@@ -239,9 +323,10 @@ export class AdventCalendar {
       files.push(...additions);dirty=true;refreshFiles();
     };
     const data=ready=>({slot:record.slot,rev:record.rev,day:selectedDay(),target:byDay.get(selectedDay())?.slot ?? null,
-      kind:kind.value,title:title.value,body:body.value,media:files,puzzle:kind.value==='Rätsel'?puzzle.value:'',answer:kind.value==='Rätsel'?answer.value:'',bonus:kind.value==='Rätsel'?bonus.value:'',ready});
+      kind:kind.value,title:title.value,body:body.value,media:files,puzzle:puzzle.value,answer:answer.value,bonus:bonus.value,ready});
     const showPreview=button('Vorschau für Richard',()=>{
-      preview.replaceChildren();preview.className='ad-preview';this.showContent(preview,data(false),true,ticket);preview.scrollIntoView({block:'start'});
+      this.previewDoor(preview, data(false), ticket);
+      preview.scrollIntoView({block:'start'});
     });
     const save=async ready=>{
       if(busy) return;
@@ -251,8 +336,14 @@ export class AdventCalendar {
         day.focus();
         return;
       }
-      if(ready && !payload.body.trim() && !files.length && !payload.puzzle.trim()){feedback.textContent='Füge zuerst Text, eine Datei oder ein Rätsel hinzu.';return;}
-      if(ready && payload.kind==='Rätsel' && (!payload.puzzle.trim() || !payload.answer.trim())){feedback.textContent='Für das Rätsel fehlen Frage oder Lösungswort.';return;}
+      if (ready && (!payload.puzzle.trim() || !payload.answer.split('|').some(value => value.trim()))) {
+        feedback.textContent = 'Für das Rätsel fehlen Frage oder Lösungswort.';
+        return;
+      }
+      if (ready && !payload.body.trim() && !files.length && !payload.bonus.trim()) {
+        feedback.textContent = 'Füge einen Text oder eine Datei für die Überraschung hinzu.';
+        return;
+      }
       busy=true;fields.disabled=true;back.disabled=true;
       try {
         for(const [i,f] of files.entries()) {
