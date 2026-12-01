@@ -14,7 +14,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <script type="module" src="./app.js?v=20261130-favorites"></script>
+  <script type="module" src="./app.js?v=20261201-wunschfilme"></script>
 </head>
 <body>
   <header>
@@ -50,6 +50,7 @@
         <a id="mantraHome" class="mantra-home" href="#mantra"></a>
         <div class="menu-grid">
           <a class="menu-card advent-menu" href="#advent"><span class="menu-icon" aria-hidden="true">✶</span><span><strong>Adventskalender</strong><span>24 Türchen für Richard · Dezember 2026</span></span></a>
+          <a class="menu-card" href="#movies" id="wishMoviesTile" hidden><span class="menu-icon" aria-hidden="true">🍿</span><span><strong>Wunschfilme</strong><span>Filme, die wir zusammen schauen wollen</span></span></a>
           <a class="menu-card" href="#journal"><span class="menu-icon" aria-hidden="true">📖</span><span><strong>Unser Gefühlslogbuch</strong><span>Eure Gefühle und Mantras zum Wiederansehen.</span></span><span class="arrow" aria-hidden="true">›</span></a>
           <a class="menu-card notes-card" href="#notes"><span class="menu-icon" aria-hidden="true">💌</span><span><strong>Unsere täglichen Notizen</strong><span>Ein Gedanke, ein Bild, ein kleiner Gruß.</span></span><span class="arrow" aria-hidden="true">›</span></a>
           <a class="menu-card" href="#quiz"><span class="menu-icon" aria-hidden="true">❓</span><span><strong>Beziehungs-Quiz</strong><span id="quizSummary">Deine neuen Fragen warten hier.</span></span><span class="arrow" aria-hidden="true">›</span></a>
@@ -105,6 +106,17 @@
         <a class="btn-back" href="#menu">‹ Zurück zum Menü</a>
         <div class="ad-heading"><p class="eyebrow">Dezember 2026</p><h1>Adventskalender</h1></div>
         <div id="adventPanel"></div>
+      </section>
+      <section id="view-movies" class="view" hidden>
+        <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1>Wunschfilme</h1>
+        <p id="wishMoviesLocked" class="panel empty">Die Wunschfilme warten hinter Türchen 1.</p>
+        <form id="wishMovieForm" class="panel" hidden>
+          <label for="wishMovieTitle">Filmtitel</label>
+          <input id="wishMovieTitle" name="title" type="text" maxlength="160" placeholder="Welchen Film wollen wir schauen?" required>
+          <button type="submit" class="primary" id="wishMovieSubmit">Film hinzufügen</button>
+        </form>
+        <p id="wishMoviesStatus" class="status" role="status" hidden></p>
+        <ul id="wishMoviesList" class="list" aria-label="Unsere Wunschfilme" hidden></ul>
       </section>
       <section id="view-quiz" class="view" hidden>
         <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1>Wie gut kennst du mich?</h1>

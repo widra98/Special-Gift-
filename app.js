@@ -1,4 +1,4 @@
-import { AdventCalendar } from './advent.js?v=20261130-favorites';
+import { AdventCalendar } from './advent.js?v=20261201-wunschfilme';
 import { Features } from './features.js?v=20261017-albums';
 import { MoodsPanel } from './moods.js?v=20261016-moods';
 import { TogetherPanel } from './together.js?v=20261016-together';
@@ -10,7 +10,10 @@ import { BirthdayVideos } from './birthday-videos.js?v=20261017-v3';
 const api = new QuizApi(config);new BirthdayVideos(api);
 //const notes = new NotesPanel(api, config.supabaseUrl);
 const notes = new NotesPanel(api, config.supabaseUrl);
-const advent = new AdventCalendar(api);
+const advent = new AdventCalendar(api, async () => {
+  await refresh();
+  return state?.wish_movies_unlocked === true;
+});
 const features = new Features(api, config.supabaseUrl, () => refresh().catch(displayError));
 const moods = new MoodsPanel(api, config.supabaseUrl, displayError);
 const together = new TogetherPanel(api, config.supabaseUrl, displayError);
@@ -21,7 +24,7 @@ const el = (tag, className, text) => {
   if (text !== undefined) node.textContent = text;
   return node;
 };
-const views = ['menu', 'quiz', 'create', 'notes', 'wishes', 'mystery', 'gallery', 'rewards', 'match', 'moods', 'journal', 'mantra', 'care', 'advent'];
+const views = ['menu', 'quiz', 'create', 'notes', 'wishes', 'mystery', 'gallery', 'rewards', 'match', 'moods', 'journal', 'mantra', 'care', 'advent', 'movies'];
 let rewards = [];
 let state = null;
 let answer = null;
@@ -33,6 +36,7 @@ let creating = false;
 let redeeming = false;
 let pendingReward = null;
 let restoredFor = null;
+let loadingMovies = false;
 
 function status(id, text = '', kind = '') {
   const node = $(id);
@@ -50,12 +54,20 @@ function showRoute(scroll = false) {
   if(state)moods.route(currentView());
   if(state)together.route(currentView());
   if(state)advent.route(currentView(), state.me);
+  const moviesUnlocked = state?.wish_movies_unlocked === true;
+  $('wishMoviesTile').hidden = !moviesUnlocked;
+  $('wishMoviesLocked').hidden = moviesUnlocked;
+  $('wishMovieForm').hidden = !moviesUnlocked;
+  $('wishMoviesList').hidden = !moviesUnlocked;
+  if (moviesUnlocked && currentView() === 'movies') void loadWishMovies();
   if (scroll) window.scrollTo(0, 0);
 }
 function showLogin() {
   advent.reset(); notes.reset(); features.reset(); moods.reset(); together.reset();
   state = null; answer = null; shownQuestion = null; draft = null; pendingReward = null; restoredFor = null;
-  creating = false; redeeming = false;
+  creating = false; redeeming = false; loadingMovies = false;
+  $('wishMovieForm').reset(); $('wishMovieSubmit').disabled = false;
+  $('wishMoviesTile').hidden = true; status('wishMoviesStatus');
   $('authenticated').hidden = true;
   $('pointsBadge').hidden = true;
   $('logout').hidden = true;
@@ -65,7 +77,7 @@ function showLogin() {
   $('sendQuestion').disabled = false;
   $('sendQuestion').textContent = 'Frage senden';
   status('composeStatus');
-  for (const id of ['quizBox', 'history', 'partnerGuesses', 'createdQuestions', 'coupons', 'shop']) $(id).replaceChildren();
+  for (const id of ['quizBox', 'history', 'partnerGuesses', 'createdQuestions', 'coupons', 'shop', 'wishMoviesList']) $(id).replaceChildren();
 }
 function displayError(error) {
   if (!api.session) { showLogin(); status('loginStatus', 'Bitte melde dich erneut an.', 'error'); }
@@ -119,6 +131,36 @@ async function refresh({ resetQuiz = false } = {}) {
   })();
   try { await refreshing; } finally { refreshing = null; }
 }
+async function loadWishMovies(title = null) {
+  if (loadingMovies) return;
+  const ticket = epoch;
+  loadingMovies = true;
+  $('wishMovieSubmit').disabled = true;
+  try {
+    const movies = await api.rpc('rq_wunschfilme', { p_title: title });
+    if (ticket !== epoch) return;
+    $('wishMoviesList').replaceChildren(...movies.map(movie => el('li', '', movie)));
+    if (!movies.length) status('wishMoviesStatus', 'Welchen Film wollt ihr zuerst auf die Liste setzen?');
+    else if (title !== null) {
+      $('wishMovieForm').reset();
+      status('wishMoviesStatus', 'Film auf der Liste.', 'success');
+    } else status('wishMoviesStatus');
+  } catch (error) {
+    if (ticket === epoch) status('wishMoviesStatus', error.message, 'error');
+  } finally {
+    if (ticket === epoch) {
+      loadingMovies = false;
+      $('wishMovieSubmit').disabled = false;
+    }
+  }
+}
+
+$('wishMovieForm').onsubmit = event => {
+  event.preventDefault();
+  const title = $('wishMovieTitle').value.trim();
+  if (title) void loadWishMovies(title);
+};
+
 function renderQuiz(reset = false) {
   // Ein offenes Ergebnis oder eine ungeklärte Übertragung nicht durch Hintergrund-Updates entfernen.
   if (!reset && answer && (answer.busy || answer.result || answer.selected !== null)) return;
@@ -311,7 +353,17 @@ $('logout').onclick = async () => {
 // Nur die Tipp-Liste aktualisieren, damit eine angekreuzte Antwort im Quiz erhalten bleibt.
 let checkingTips = false;
 setInterval(async () => {
-  if (!state || document.hidden || checkingTips || refreshing || !['quiz','create'].includes(currentView())) return;
+  if (!state || document.hidden || refreshing) return;
+  const view = currentView();
+  if (view === 'menu' && state.wish_movies_unlocked === false) {
+    await refresh().catch(displayError);
+    return;
+  }
+  if (view === 'movies' && state.wish_movies_unlocked === true) {
+    await loadWishMovies();
+    return;
+  }
+  if (checkingTips || !['quiz','create'].includes(view)) return;
   const owner = state.me.id, ticket = epoch;
   checkingTips = true;
   try {

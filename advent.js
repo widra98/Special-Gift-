@@ -29,8 +29,9 @@ const bucket = 'rq-advent26';
 const decemberDays = Array.from({length: 24}, (_, i) => i + 1);
 
 export class AdventCalendar {
-  constructor(api) {
+  constructor(api, onFirstDoorOpen) {
     this.api = api;
+    this.onFirstDoorOpen = onFirstDoorOpen;
     this.root = document.getElementById('adventPanel');
     this.serial = 0;
     this.urls = new Set();
@@ -138,6 +139,14 @@ export class AdventCalendar {
       if (unlocked) {
         this.showContent(box, record, ticket);
         box.querySelector('h2')?.focus();
+        if (d.day === 1 && this.onFirstDoorOpen) {
+          const moviesUnlocked = await this.onFirstDoorOpen();
+          if (moviesUnlocked && ticket === this.serial) {
+            const link = element('a', 'Wunschfilme öffnen', 'btn-back');
+            link.href = '#movies';
+            box.append(link);
+          }
+        }
         return;
       }
       if (record.waiting) {
