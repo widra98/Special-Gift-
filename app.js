@@ -1,4 +1,4 @@
-import { AdventCalendar } from './advent.js?v=20261201-wunschfilme';
+import { AdventCalendar } from './advent.js?v=20261202-lieferdienste';
 import { Features } from './features.js?v=20261017-albums';
 import { MoodsPanel } from './moods.js?v=20261016-moods';
 import { TogetherPanel } from './together.js?v=20261016-together';
@@ -10,9 +10,9 @@ import { BirthdayVideos } from './birthday-videos.js?v=20261017-v3';
 const api = new QuizApi(config);new BirthdayVideos(api);
 //const notes = new NotesPanel(api, config.supabaseUrl);
 const notes = new NotesPanel(api, config.supabaseUrl);
-const advent = new AdventCalendar(api, async () => {
+const advent = new AdventCalendar(api, async day => {
   await refresh();
-  return state?.wish_movies_unlocked === true;
+  return day === 1 ? state?.wish_movies_unlocked === true : state?.delivery_reviews_unlocked === true;
 });
 const features = new Features(api, config.supabaseUrl, () => refresh().catch(displayError));
 const moods = new MoodsPanel(api, config.supabaseUrl, displayError);
@@ -24,7 +24,7 @@ const el = (tag, className, text) => {
   if (text !== undefined) node.textContent = text;
   return node;
 };
-const views = ['menu', 'quiz', 'create', 'notes', 'wishes', 'mystery', 'gallery', 'rewards', 'match', 'moods', 'journal', 'mantra', 'care', 'advent', 'movies'];
+const views = ['menu', 'quiz', 'create', 'notes', 'wishes', 'mystery', 'gallery', 'rewards', 'match', 'moods', 'journal', 'mantra', 'care', 'advent', 'movies', 'delivery'];
 let rewards = [];
 let state = null;
 let answer = null;
@@ -37,6 +37,7 @@ let redeeming = false;
 let pendingReward = null;
 let restoredFor = null;
 let loadingMovies = false;
+let loadingDelivery = false;
 
 function status(id, text = '', kind = '') {
   const node = $(id);
@@ -60,6 +61,12 @@ function showRoute(scroll = false) {
   $('wishMovieForm').hidden = !moviesUnlocked;
   $('wishMoviesList').hidden = !moviesUnlocked;
   if (moviesUnlocked && currentView() === 'movies') void loadWishMovies();
+  const deliveryUnlocked = state?.delivery_reviews_unlocked === true;
+  $('deliveryReviewsTile').hidden = !deliveryUnlocked;
+  $('deliveryLocked').hidden = deliveryUnlocked;
+  $('deliveryForm').hidden = !deliveryUnlocked;
+  $('deliveryRanking').hidden = !deliveryUnlocked;
+  if (deliveryUnlocked && currentView() === 'delivery') void loadDeliveryReviews();
   if (scroll) window.scrollTo(0, 0);
 }
 function showLogin() {
@@ -68,6 +75,13 @@ function showLogin() {
   creating = false; redeeming = false; loadingMovies = false;
   $('wishMovieForm').reset(); $('wishMovieSubmit').disabled = false;
   $('wishMoviesTile').hidden = true; status('wishMoviesStatus');
+  loadingDelivery = false;
+  $('deliveryForm').reset();
+  $('deliverySubmit').disabled = false;
+  $('deliveryReviewsTile').hidden = true;
+  $('deliveryList').replaceChildren();
+  $('deliveryNames').replaceChildren();
+  status('deliveryStatus');
   $('authenticated').hidden = true;
   $('pointsBadge').hidden = true;
   $('logout').hidden = true;
@@ -159,6 +173,96 @@ $('wishMovieForm').onsubmit = event => {
   event.preventDefault();
   const title = $('wishMovieTitle').value.trim();
   if (title) void loadWishMovies(title);
+};
+
+const ratingLabel = score => score >= 4.5 ? 'Sehr gut' : score >= 3.5 ? 'Gut' :
+  score >= 2.5 ? 'Okay' : score >= 1.5 ? 'Schwach' : 'Schlecht';
+const ratingNumber = score => score.toLocaleString('de-DE', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const reviewScore = review => (review.food + review.delivery + review.value) / 3;
+
+function renderDeliveryReviews(reviews) {
+  const groups = new Map();
+  for (const review of reviews) {
+    if (!groups.has(review.name_key)) groups.set(review.name_key, []);
+    groups.get(review.name_key).push(review);
+  }
+  const ranked = [...groups.values()].map(items => ({
+    name: items[0].name,
+    items,
+    score: items.reduce((sum, item) => sum + reviewScore(item), 0) / items.length,
+  })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'de'));
+  const names = $('deliveryNames');
+  const list = $('deliveryList');
+  names.replaceChildren();
+  list.replaceChildren();
+  for (const group of ranked) {
+    const suggestion = el('option');
+    suggestion.value = group.name;
+    names.append(suggestion);
+    const card = el('article', 'list-item');
+    card.append(el('h3', '', group.name));
+    card.append(el('strong', '', `★ ${ratingNumber(group.score)} von 5 · ${ratingLabel(group.score)}`));
+    card.append(el('p', 'muted', `${group.items.length} von 2 Bewertungen`));
+    for (const review of group.items) {
+      const detail = el('div', 'list-item');
+      detail.append(el('strong', '', `${review.reviewer} · ${ratingNumber(reviewScore(review))} von 5`));
+      detail.append(el('p', '', `Geschmack ${review.food}/5 · Lieferung ${review.delivery}/5 · Preis-Leistung ${review.value}/5`));
+      if (review.comment) detail.append(el('p', '', review.comment));
+      detail.append(el('p', 'muted', dateLabel(review.updated_at)));
+      if (review.mine) {
+        const edit = el('button', 'text-btn', 'Meine Bewertung bearbeiten');
+        edit.type = 'button';
+        edit.onclick = () => {
+          $('deliveryName').value = review.name;
+          $('deliveryFood').value = String(review.food);
+          $('deliverySpeed').value = String(review.delivery);
+          $('deliveryValue').value = String(review.value);
+          $('deliveryComment').value = review.comment;
+          $('deliveryName').focus();
+        };
+        detail.append(edit);
+      }
+      card.append(detail);
+    }
+    list.append(card);
+  }
+  if (!ranked.length) list.append(el('p', 'muted', 'Hier erscheinen eure Bewertungen.'));
+}
+
+async function loadDeliveryReviews(review = null) {
+  if (loadingDelivery) return;
+  const ticket = epoch;
+  loadingDelivery = true;
+  $('deliverySubmit').disabled = true;
+  try {
+    const reviews = await api.rpc('rq_lieferdienste', review ?? {});
+    if (ticket !== epoch) return;
+    renderDeliveryReviews(reviews);
+    if (review) {
+      $('deliveryForm').reset();
+      status('deliveryStatus', 'Bewertung gespeichert.', 'success');
+    } else status('deliveryStatus');
+  } catch (error) {
+    if (ticket === epoch) status('deliveryStatus', error.message, 'error');
+  } finally {
+    if (ticket === epoch) {
+      loadingDelivery = false;
+      $('deliverySubmit').disabled = false;
+    }
+  }
+}
+
+$('deliveryForm').onsubmit = event => {
+  event.preventDefault();
+  const name = $('deliveryName').value.trim();
+  if (!name) return;
+  void loadDeliveryReviews({
+    p_name: name,
+    p_food: Number($('deliveryFood').value),
+    p_delivery: Number($('deliverySpeed').value),
+    p_value: Number($('deliveryValue').value),
+    p_comment: $('deliveryComment').value.trim(),
+  });
 };
 
 function renderQuiz(reset = false) {
@@ -355,8 +459,12 @@ let checkingTips = false;
 setInterval(async () => {
   if (!state || document.hidden || refreshing) return;
   const view = currentView();
-  if (view === 'menu' && state.wish_movies_unlocked === false) {
+  if (view === 'menu' && (state.wish_movies_unlocked === false || state.delivery_reviews_unlocked === false)) {
     await refresh().catch(displayError);
+    return;
+  }
+  if (view === 'delivery' && state.delivery_reviews_unlocked === true) {
+    await loadDeliveryReviews();
     return;
   }
   if (view === 'movies' && state.wish_movies_unlocked === true) {

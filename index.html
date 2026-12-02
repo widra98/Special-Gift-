@@ -14,7 +14,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <script type="module" src="./app.js?v=20261201-wunschfilme"></script>
+  <script type="module" src="./app.js?v=20261202-lieferdienste"></script>
 </head>
 <body>
   <header>
@@ -51,6 +51,7 @@
         <div class="menu-grid">
           <a class="menu-card advent-menu" href="#advent"><span class="menu-icon" aria-hidden="true">✶</span><span><strong>Adventskalender</strong><span>24 Türchen für Richard · Dezember 2026</span></span></a>
           <a class="menu-card" href="#movies" id="wishMoviesTile" hidden><span class="menu-icon" aria-hidden="true">🍿</span><span><strong>Wunschfilme</strong><span>Filme, die wir zusammen schauen wollen</span></span></a>
+          <a class="menu-card" href="#delivery" id="deliveryReviewsTile" hidden><span class="menu-icon" aria-hidden="true">🍔</span><span><strong>Lieferdienst-Kartei</strong><span>Unsere besten und schlechtesten Lieferdienste</span></span></a>
           <a class="menu-card" href="#journal"><span class="menu-icon" aria-hidden="true">📖</span><span><strong>Unser Gefühlslogbuch</strong><span>Eure Gefühle und Mantras zum Wiederansehen.</span></span><span class="arrow" aria-hidden="true">›</span></a>
           <a class="menu-card notes-card" href="#notes"><span class="menu-icon" aria-hidden="true">💌</span><span><strong>Unsere täglichen Notizen</strong><span>Ein Gedanke, ein Bild, ein kleiner Gruß.</span></span><span class="arrow" aria-hidden="true">›</span></a>
           <a class="menu-card" href="#quiz"><span class="menu-icon" aria-hidden="true">❓</span><span><strong>Beziehungs-Quiz</strong><span id="quizSummary">Deine neuen Fragen warten hier.</span></span><span class="arrow" aria-hidden="true">›</span></a>
@@ -117,6 +118,51 @@
         </form>
         <p id="wishMoviesStatus" class="status" role="status" hidden></p>
         <ul id="wishMoviesList" class="list" aria-label="Unsere Wunschfilme" hidden></ul>
+      </section>
+      <section id="view-delivery" class="view" hidden>
+        <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1>Lieferdienst-Kartei 🍔</h1>
+        <p id="deliveryLocked" class="panel empty">Die Lieferdienst-Kartei wartet hinter Türchen 2.</p>
+        <form id="deliveryForm" class="panel" hidden>
+          <h2>Lieferdienst bewerten</h2>
+          <label for="deliveryName">Restaurant oder Lieferdienst</label>
+          <input id="deliveryName" type="text" maxlength="100" placeholder="z. B. der Dönerladen um die Ecke" list="deliveryNames" required>
+          <datalist id="deliveryNames"></datalist>
+          <label for="deliveryFood">Geschmack</label>
+          <select id="deliveryFood" required>
+            <option value="">Bitte bewerten</option>
+            <option value="5">5 ★ · Sehr gut</option>
+            <option value="4">4 ★ · Gut</option>
+            <option value="3">3 ★ · Okay</option>
+            <option value="2">2 ★ · Schwach</option>
+            <option value="1">1 ★ · Schlecht</option>
+          </select>
+          <label for="deliverySpeed">Lieferung</label>
+          <select id="deliverySpeed" required>
+            <option value="">Bitte bewerten</option>
+            <option value="5">5 ★ · Sehr gut</option>
+            <option value="4">4 ★ · Gut</option>
+            <option value="3">3 ★ · Okay</option>
+            <option value="2">2 ★ · Schwach</option>
+            <option value="1">1 ★ · Schlecht</option>
+          </select>
+          <label for="deliveryValue">Preis-Leistung</label>
+          <select id="deliveryValue" required>
+            <option value="">Bitte bewerten</option>
+            <option value="5">5 ★ · Sehr gut</option>
+            <option value="4">4 ★ · Gut</option>
+            <option value="3">3 ★ · Okay</option>
+            <option value="2">2 ★ · Schwach</option>
+            <option value="1">1 ★ · Schlecht</option>
+          </select>
+          <label for="deliveryComment">Was war gut oder schlecht? (optional)</label>
+          <textarea id="deliveryComment" maxlength="500" rows="3" placeholder="Was sollten wir wieder bestellen?"></textarea>
+          <button type="submit" class="primary" id="deliverySubmit">Bewertung speichern</button>
+        </form>
+        <p id="deliveryStatus" class="status" role="status" hidden></p>
+        <div id="deliveryRanking" hidden>
+          <h2>Unsere Bestenliste</h2>
+          <div id="deliveryList" class="list" aria-label="Bewertete Lieferdienste"></div>
+        </div>
       </section>
       <section id="view-quiz" class="view" hidden>
         <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1>Wie gut kennst du mich?</h1>
