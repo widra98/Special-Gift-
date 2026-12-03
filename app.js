@@ -1,4 +1,4 @@
-import { AdventCalendar } from './advent.js?v=20261202-lieferdienste';
+import { AdventCalendar } from './advent.js?v=20261203-gefunden';
 import { Features } from './features.js?v=20261017-albums';
 import { MoodsPanel } from './moods.js?v=20261016-moods';
 import { TogetherPanel } from './together.js?v=20261016-together';
@@ -12,7 +12,7 @@ const api = new QuizApi(config);new BirthdayVideos(api);
 const notes = new NotesPanel(api, config.supabaseUrl);
 const advent = new AdventCalendar(api, async day => {
   await refresh();
-  return day === 1 ? state?.wish_movies_unlocked === true : state?.delivery_reviews_unlocked === true;
+  return [null, state?.wish_movies_unlocked, state?.delivery_reviews_unlocked, state?.cleaning_unlocked][day] === true;
 });
 const features = new Features(api, config.supabaseUrl, () => refresh().catch(displayError));
 const moods = new MoodsPanel(api, config.supabaseUrl, displayError);
@@ -24,7 +24,7 @@ const el = (tag, className, text) => {
   if (text !== undefined) node.textContent = text;
   return node;
 };
-const views = ['menu', 'quiz', 'create', 'notes', 'wishes', 'mystery', 'gallery', 'rewards', 'match', 'moods', 'journal', 'mantra', 'care', 'advent', 'movies', 'delivery'];
+const views = ['menu', 'quiz', 'create', 'notes', 'wishes', 'mystery', 'gallery', 'rewards', 'match', 'moods', 'journal', 'mantra', 'care', 'advent', 'movies', 'delivery', 'cleaning'];
 let rewards = [];
 let state = null;
 let answer = null;
@@ -38,6 +38,7 @@ let pendingReward = null;
 let restoredFor = null;
 let loadingMovies = false;
 let loadingDelivery = false;
+let loadingCleaning = false;
 
 function status(id, text = '', kind = '') {
   const node = $(id);
@@ -67,6 +68,13 @@ function showRoute(scroll = false) {
   $('deliveryForm').hidden = !deliveryUnlocked;
   $('deliveryRanking').hidden = !deliveryUnlocked;
   if (deliveryUnlocked && currentView() === 'delivery') void loadDeliveryReviews();
+  const cleaningUnlocked = state?.cleaning_unlocked === true;
+  $('cleaningTile').hidden = !cleaningUnlocked;
+  $('cleaningLocked').hidden = cleaningUnlocked;
+  $('cleaningForm').hidden = !cleaningUnlocked;
+  $('cleaningContent').hidden = !cleaningUnlocked;
+  $('cleaningPartner').textContent = state?.partner?.name ?? 'dein Gegenüber';
+  if (cleaningUnlocked && currentView() === 'cleaning') void loadCleaning();
   if (scroll) window.scrollTo(0, 0);
 }
 function showLogin() {
@@ -82,6 +90,13 @@ function showLogin() {
   $('deliveryList').replaceChildren();
   $('deliveryNames').replaceChildren();
   status('deliveryStatus');
+  loadingCleaning = false;
+  $('cleaningForm').reset();
+  $('cleaningFields').disabled = false;
+  $('cleaningSubmit').disabled = false;
+  $('cleaningTile').hidden = true;
+  for (const id of ['cleaningAssigned', 'cleaningCreated', 'cleaningFinished']) $(id).replaceChildren();
+  status('cleaningStatus');
   $('authenticated').hidden = true;
   $('pointsBadge').hidden = true;
   $('logout').hidden = true;
@@ -263,6 +278,101 @@ $('deliveryForm').onsubmit = event => {
     p_value: Number($('deliveryValue').value),
     p_comment: $('deliveryComment').value.trim(),
   });
+};
+
+function renderCleaning(tasks) {
+  const assigned = $('cleaningAssigned');
+  const created = $('cleaningCreated');
+  const finished = $('cleaningFinished');
+  for (const list of [assigned, created, finished]) list.replaceChildren();
+  for (const task of tasks) {
+    const card = el('article', 'list-item');
+    card.append(el('h3', '', task.title));
+    card.append(el('strong', '', `+ ${task.points} Punkte · ${task.assignee}`));
+    if (task.description) card.append(el('p', '', task.description));
+    const labels = {
+      open: 'Noch offen',
+      submitted: task.mine ? 'Wartet auf deine Bestätigung' : 'Wartet auf Bestätigung',
+      approved: 'Erledigt · Punkte gutgeschrieben',
+    };
+    card.append(el('p', 'muted', labels[task.status]));
+    const actionButton = (label, action, className) => {
+      const button = el('button', className, label);
+      button.type = 'button';
+      button.onclick = () => {
+        if (action === 'cancel' && !window.confirm('Diese Aufgabe entfernen?')) return;
+        if (action === 'approve' && !window.confirm(`${task.points} Punkte für diese Aufgabe gutschreiben?`)) return;
+        void loadCleaning({p_action: action, p_id: task.id});
+      };
+      button.disabled = loadingCleaning;
+      button.dataset.cleaningAction = '';
+      card.append(button);
+    };
+    if (task.status === 'approved') {
+      finished.append(card);
+    } else if (task.mine) {
+      if (task.status === 'submitted') {
+        actionButton('Bestätigen & Punkte vergeben', 'approve', 'primary');
+        actionButton('Noch nicht fertig', 'reopen', 'secondary');
+      } else actionButton('Aufgabe entfernen', 'cancel', 'text-btn');
+      created.append(card);
+    } else {
+      if (task.status === 'open') actionButton('Als erledigt melden', 'done', 'primary');
+      assigned.append(card);
+    }
+  }
+  for (const list of [assigned, created, finished]) {
+    if (!list.children.length) list.append(el('p', 'muted', 'Hier ist noch nichts eingetragen.'));
+  }
+}
+
+async function loadCleaning(payload = null) {
+  if (loadingCleaning || !state?.cleaning_unlocked) return;
+  const ticket = epoch;
+  const owner = state.me.id;
+  const pendingKey = outboxKey('cleaning-task');
+  loadingCleaning = true;
+  $('cleaningSubmit').disabled = true;
+  $('cleaningFields').disabled = true;
+  for (const button of document.querySelectorAll('[data-cleaning-action]')) button.disabled = true;
+  try {
+    const tasks = await api.rpc('rq_cleaning', payload ?? {});
+    if (ticket !== epoch || state?.me.id !== owner) return;
+    renderCleaning(tasks);
+    if (payload?.p_action === 'create') {
+      storageSet(pendingKey, null);
+      $('cleaningForm').reset();
+    }
+    if (payload) {
+      status('cleaningStatus', payload.p_action === 'approve' ? 'Punkte vergeben!' : 'Gespeichert.', 'success');
+      // Der Prämien-Shop verwendet denselben Punktestand.
+      if (payload.p_action === 'approve') await refresh();
+    } else status('cleaningStatus');
+  } catch (error) {
+    if (ticket === epoch) status('cleaningStatus', error.message, 'error');
+  } finally {
+    if (ticket === epoch && state?.me.id === owner) {
+      loadingCleaning = false;
+      $('cleaningSubmit').disabled = false;
+      $('cleaningFields').disabled = false;
+      for (const button of document.querySelectorAll('[data-cleaning-action]')) button.disabled = false;
+    }
+  }
+}
+
+$('cleaningForm').onsubmit = event => {
+  event.preventDefault();
+  if (loadingCleaning || !state?.cleaning_unlocked) return;
+  const title = $('cleaningTitle').value.trim();
+  const description = $('cleaningDescription').value.trim();
+  const points = Number($('cleaningPoints').value);
+  if (!title || !Number.isInteger(points) || points < 1) return;
+  const key = outboxKey('cleaning-task');
+  const saved = storageGet(key);
+  const id = saved?.title === title && saved.description === description && saved.points === points
+    ? saved.id : crypto.randomUUID();
+  storageSet(key, {id, title, description, points});
+  void loadCleaning({p_action: 'create', p_id: id, p_title: title, p_description: description, p_points: points});
 };
 
 function renderQuiz(reset = false) {
@@ -459,7 +569,11 @@ let checkingTips = false;
 setInterval(async () => {
   if (!state || document.hidden || refreshing) return;
   const view = currentView();
-  if (view === 'menu' && (state.wish_movies_unlocked === false || state.delivery_reviews_unlocked === false)) {
+  if (view === 'menu' && (state.wish_movies_unlocked === false || state.delivery_reviews_unlocked === false || state.cleaning_unlocked === false)) {
+    await refresh().catch(displayError);
+    return;
+  }
+  if (view === 'cleaning' && state.cleaning_unlocked === true) {
     await refresh().catch(displayError);
     return;
   }

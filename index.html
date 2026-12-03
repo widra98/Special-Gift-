@@ -14,7 +14,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <script type="module" src="./app.js?v=20261202-lieferdienste"></script>
+  <script type="module" src="./app.js?v=20261203-gefunden"></script>
 </head>
 <body>
   <header>
@@ -52,6 +52,7 @@
           <a class="menu-card advent-menu" href="#advent"><span class="menu-icon" aria-hidden="true">✶</span><span><strong>Adventskalender</strong><span>24 Türchen für Richard · Dezember 2026</span></span></a>
           <a class="menu-card" href="#movies" id="wishMoviesTile" hidden><span class="menu-icon" aria-hidden="true">🍿</span><span><strong>Wunschfilme</strong><span>Filme, die wir zusammen schauen wollen</span></span></a>
           <a class="menu-card" href="#delivery" id="deliveryReviewsTile" hidden><span class="menu-icon" aria-hidden="true">🍔</span><span><strong>Lieferdienst-Kartei</strong><span>Unsere besten und schlechtesten Lieferdienste</span></span></a>
+          <a class="menu-card" href="#cleaning" id="cleaningTile" hidden><span class="menu-icon" aria-hidden="true">🧽</span><span><strong>Saubermach Challenge</strong><span>Haushaltsaufgaben erledigen und Punkte sammeln</span></span></a>
           <a class="menu-card" href="#journal"><span class="menu-icon" aria-hidden="true">📖</span><span><strong>Unser Gefühlslogbuch</strong><span>Eure Gefühle und Mantras zum Wiederansehen.</span></span><span class="arrow" aria-hidden="true">›</span></a>
           <a class="menu-card notes-card" href="#notes"><span class="menu-icon" aria-hidden="true">💌</span><span><strong>Unsere täglichen Notizen</strong><span>Ein Gedanke, ein Bild, ein kleiner Gruß.</span></span><span class="arrow" aria-hidden="true">›</span></a>
           <a class="menu-card" href="#quiz"><span class="menu-icon" aria-hidden="true">❓</span><span><strong>Beziehungs-Quiz</strong><span id="quizSummary">Deine neuen Fragen warten hier.</span></span><span class="arrow" aria-hidden="true">›</span></a>
@@ -162,6 +163,28 @@
         <div id="deliveryRanking" hidden>
           <h2>Unsere Bestenliste</h2>
           <div id="deliveryList" class="list" aria-label="Bewertete Lieferdienste"></div>
+        </div>
+      </section>
+      <section id="view-cleaning" class="view" hidden>
+        <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1>Saubermach Challenge 🧽</h1>
+        <p id="cleaningLocked" class="panel empty">Die Saubermach Challenge wartet hinter Türchen 3.</p>
+        <form id="cleaningForm" class="panel" hidden>
+          <h2>Aufgabe für <span id="cleaningPartner">dein Gegenüber</span> erstellen</h2>
+          <fieldset id="cleaningFields">
+            <label for="cleaningTitle">Haushaltsaufgabe</label>
+            <input id="cleaningTitle" type="text" maxlength="160" placeholder="z. B. Bad putzen" required>
+            <label for="cleaningDescription">Was genau soll erledigt werden? (optional)</label>
+            <textarea id="cleaningDescription" rows="3" maxlength="1000" placeholder="z. B. Spiegel, Waschbecken und Dusche"></textarea>
+            <label for="cleaningPoints">Prämienpunkte</label>
+            <input id="cleaningPoints" type="number" min="1" max="2147483647" step="1" inputmode="numeric" placeholder="z. B. 5" required>
+          </fieldset>
+          <button type="submit" class="primary" id="cleaningSubmit">Aufgabe einstellen</button>
+        </form>
+        <p id="cleaningStatus" class="status" role="status" hidden></p>
+        <div id="cleaningContent" hidden>
+          <h2>Meine Aufgaben</h2><div id="cleaningAssigned" class="list"></div>
+          <h2>Von mir gestellte Aufgaben</h2><div id="cleaningCreated" class="list"></div>
+          <details><summary>Erledigte Aufgaben</summary><div id="cleaningFinished" class="list"></div></details>
         </div>
       </section>
       <section id="view-quiz" class="view" hidden>

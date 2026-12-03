@@ -139,11 +139,11 @@ export class AdventCalendar {
       if (unlocked) {
         this.showContent(box, record, ticket);
         box.querySelector('h2')?.focus();
-        if ([1, 2].includes(d.day) && this.onFeatureDoorOpen) {
+        if ([1, 2, 3].includes(d.day) && this.onFeatureDoorOpen) {
           const featureUnlocked = await this.onFeatureDoorOpen(d.day);
           if (featureUnlocked && ticket === this.serial) {
-            const link = element('a', d.day === 1 ? 'Wunschfilme öffnen' : 'Lieferdienst-Kartei öffnen', 'btn-back');
-            link.href = d.day === 1 ? '#movies' : '#delivery';
+            const link = element('a', [null, 'Wunschfilme öffnen', 'Lieferdienst-Kartei öffnen', 'Saubermach Challenge öffnen'][d.day], 'btn-back');
+            link.href = [null, '#movies', '#delivery', '#cleaning'][d.day];
             box.append(link);
           }
         }
@@ -164,14 +164,31 @@ export class AdventCalendar {
       } else if (record.empty) {
         box.append(element('p', 'Kira gestaltet dieses Rätsel noch. Schau später noch einmal vorbei.'));
       } else {
-        this.puzzleForm(box, record.puzzle,
+        this.puzzleFlow(box, d.day, record.puzzle,
           guess => this.rpc('guess', {slot: d.slot, day: d.day, guess}),
-          () => this.board('Richtig! Tippe auf das jetzt sichtbare Motiv für deine Überraschung.', d.day),
+          () => d.day === 3
+            ? this.door({...d, solved: true})
+            : this.board('Richtig! Tippe auf das jetzt sichtbare Motiv für deine Überraschung.', d.day),
           ticket);
       }
     } catch (error) {
       if (ticket === this.serial) this.issue(error);
     }
+  }
+  puzzleFlow(box, day, question, check, onSolved, ticket) {
+    if (day !== 3) {
+      this.puzzleForm(box, question, check, onSolved, ticket);
+      return;
+    }
+    const step = element('div');
+    const clue = element('p', question, 'ad-body');
+    const found = button('Gefunden', () => {
+      step.replaceChildren();
+      this.puzzleForm(step, 'Na was haben die Elfen denn das gebracht?', check, onSolved, ticket);
+      step.querySelector('input')?.focus();
+    }, 'primary');
+    step.append(clue, found);
+    box.append(step);
   }
   puzzleForm(box, question, check, onSolved, ticket) {
     const form = element('form', undefined, 'ad-puzzle');
@@ -261,11 +278,16 @@ export class AdventCalendar {
     const content = element('div');
     box.append(tileBox, content);
     showTile(false);
-    this.puzzleForm(content, data.puzzle, async guess => ({
+    this.puzzleFlow(content, data.day, data.puzzle, async guess => ({
       solved: data.answer.split('|').some(value => value.trim() && value.trim().toLowerCase() === guess.toLowerCase()),
     }), () => {
       showTile(true);
-      content.replaceChildren(element('p', 'Richtig! Tippe jetzt auf das sichtbare Motiv.'));
+      if (data.day === 3) {
+        content.replaceChildren();
+        this.showContent(content, data, ticket);
+      } else {
+        content.replaceChildren(element('p', 'Richtig! Tippe jetzt auf das sichtbare Motiv.'));
+      }
     }, ticket);
   }
   edit(record,ticket) {
