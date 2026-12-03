@@ -139,11 +139,11 @@ export class AdventCalendar {
       if (unlocked) {
         this.showContent(box, record, ticket);
         box.querySelector('h2')?.focus();
-        if ([1, 2, 3].includes(d.day) && this.onFeatureDoorOpen) {
+        if ([1, 2, 3, 4].includes(d.day) && this.onFeatureDoorOpen) {
           const featureUnlocked = await this.onFeatureDoorOpen(d.day);
           if (featureUnlocked && ticket === this.serial) {
-            const link = element('a', [null, 'Wunschfilme öffnen', 'Lieferdienst-Kartei öffnen', 'Saubermach Challenge öffnen'][d.day], 'btn-back');
-            link.href = [null, '#movies', '#delivery', '#cleaning'][d.day];
+            const link = element('a', [null, 'Wunschfilme öffnen', 'Lieferdienst-Kartei öffnen', 'Saubermach Challenge öffnen', 'Süßigkeiten-Weltreise öffnen'][d.day], 'btn-back');
+            link.href = [null, '#movies', '#delivery', '#cleaning', '#sweets'][d.day];
             box.append(link);
           }
         }
@@ -166,7 +166,7 @@ export class AdventCalendar {
       } else {
         this.puzzleFlow(box, d.day, record.puzzle,
           guess => this.rpc('guess', {slot: d.slot, day: d.day, guess}),
-          () => d.day === 3
+          () => [3, 4].includes(d.day)
             ? this.door({...d, solved: true})
             : this.board('Richtig! Tippe auf das jetzt sichtbare Motiv für deine Überraschung.', d.day),
           ticket);
@@ -176,7 +176,7 @@ export class AdventCalendar {
     }
   }
   puzzleFlow(box, day, question, check, onSolved, ticket) {
-    if (day !== 3) {
+    if (![3, 4].includes(day)) {
       this.puzzleForm(box, question, check, onSolved, ticket);
       return;
     }
@@ -184,7 +184,7 @@ export class AdventCalendar {
     const clue = element('p', question, 'ad-body');
     const found = button('Gefunden', () => {
       step.replaceChildren();
-      this.puzzleForm(step, 'Na was haben die Elfen denn das gebracht?', check, onSolved, ticket);
+      this.puzzleForm(step, day === 3 ? 'Na was haben die Elfen denn das gebracht?' : 'Was haben die Elfen diesmal versteckt?', check, onSolved, ticket);
       step.querySelector('input')?.focus();
     }, 'primary');
     step.append(clue, found);
@@ -282,7 +282,7 @@ export class AdventCalendar {
       solved: data.answer.split('|').some(value => value.trim() && value.trim().toLowerCase() === guess.toLowerCase()),
     }), () => {
       showTile(true);
-      if (data.day === 3) {
+      if ([3, 4].includes(data.day)) {
         content.replaceChildren();
         this.showContent(content, data, ticket);
       } else {

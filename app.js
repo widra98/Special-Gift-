@@ -1,4 +1,5 @@
-import { AdventCalendar } from './advent.js?v=20261203-gefunden';
+import {countryCodes, countryName, countryFlag, drawSweetsMap} from './sweets-map.js?v=20261204';
+import { AdventCalendar } from './advent.js?v=20261204-sweets';
 import { Features } from './features.js?v=20261017-albums';
 import { MoodsPanel } from './moods.js?v=20261016-moods';
 import { TogetherPanel } from './together.js?v=20261016-together';
@@ -12,7 +13,7 @@ const api = new QuizApi(config);new BirthdayVideos(api);
 const notes = new NotesPanel(api, config.supabaseUrl);
 const advent = new AdventCalendar(api, async day => {
   await refresh();
-  return [null, state?.wish_movies_unlocked, state?.delivery_reviews_unlocked, state?.cleaning_unlocked][day] === true;
+  return [null, state?.wish_movies_unlocked, state?.delivery_reviews_unlocked, state?.cleaning_unlocked, state?.sweets_unlocked][day] === true;
 });
 const features = new Features(api, config.supabaseUrl, () => refresh().catch(displayError));
 const moods = new MoodsPanel(api, config.supabaseUrl, displayError);
@@ -24,7 +25,7 @@ const el = (tag, className, text) => {
   if (text !== undefined) node.textContent = text;
   return node;
 };
-const views = ['menu', 'quiz', 'create', 'notes', 'wishes', 'mystery', 'gallery', 'rewards', 'match', 'moods', 'journal', 'mantra', 'care', 'advent', 'movies', 'delivery', 'cleaning'];
+const views = ['menu', 'quiz', 'create', 'notes', 'wishes', 'mystery', 'gallery', 'rewards', 'match', 'moods', 'journal', 'mantra', 'care', 'advent', 'movies', 'delivery', 'cleaning', 'sweets'];
 let rewards = [];
 let state = null;
 let answer = null;
@@ -39,6 +40,8 @@ let restoredFor = null;
 let loadingMovies = false;
 let loadingDelivery = false;
 let loadingCleaning = false;
+let loadingSweets = false;
+let sweetsReviews = [];
 
 function status(id, text = '', kind = '') {
   const node = $(id);
@@ -75,6 +78,13 @@ function showRoute(scroll = false) {
   $('cleaningContent').hidden = !cleaningUnlocked;
   $('cleaningPartner').textContent = state?.partner?.name ?? 'dein Gegenüber';
   if (cleaningUnlocked && currentView() === 'cleaning') void loadCleaning();
+  const sweetsUnlocked = state?.sweets_unlocked === true;
+  $('sweetsTile').hidden = !sweetsUnlocked;
+  $('sweetsLocked').hidden = sweetsUnlocked;
+  $('sweetsForm').hidden = !sweetsUnlocked;
+  $('sweetsMapPanel').hidden = !sweetsUnlocked;
+  $('sweetsRanking').hidden = !sweetsUnlocked;
+  if (sweetsUnlocked && currentView() === 'sweets') void loadSweets();
   if (scroll) window.scrollTo(0, 0);
 }
 function showLogin() {
@@ -97,6 +107,16 @@ function showLogin() {
   $('cleaningTile').hidden = true;
   for (const id of ['cleaningAssigned', 'cleaningCreated', 'cleaningFinished']) $(id).replaceChildren();
   status('cleaningStatus');
+  loadingSweets = false;
+  sweetsReviews = [];
+  $('sweetsForm').reset();
+  $('sweetsSubmit').disabled = false;
+  $('sweetsTile').hidden = true;
+  $('sweetsList').replaceChildren();
+  $('sweetsNames').replaceChildren();
+  $('sweetsCountryCount').textContent = '';
+  drawSweetsMap($('sweetsMap'), new Set());
+  status('sweetsStatus');
   $('authenticated').hidden = true;
   $('pointsBadge').hidden = true;
   $('logout').hidden = true;
@@ -375,6 +395,124 @@ $('cleaningForm').onsubmit = event => {
   void loadCleaning({p_action: 'create', p_id: id, p_title: title, p_description: description, p_points: points});
 };
 
+// Das Land kann über die Liste ausgewählt werden, auch wenn es auf der Karte zu klein ist.
+const sortedCountries = countryCodes.map(code => ({code, name: countryName(code)}))
+  .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+for (const country of sortedCountries) {
+  const option = el('option', '', `${countryFlag(country.code)} ${country.name}`);
+  option.value = country.code;
+  $('sweetsCountry').append(option);
+}
+
+function updateSweetsNames() {
+  const country = $('sweetsCountry').value;
+  const names = new Map();
+  for (const review of sweetsReviews) {
+    if (review.country === country) names.set(review.candy_key, review.candy);
+  }
+  $('sweetsNames').replaceChildren(...[...names.values()].map(name => {
+    const option = el('option');
+    option.value = name;
+    return option;
+  }));
+}
+$('sweetsCountry').onchange = updateSweetsNames;
+
+function renderSweets(reviews) {
+  sweetsReviews = reviews;
+  const countries = new Map();
+  for (const review of reviews) {
+    if (!countries.has(review.country)) countries.set(review.country, new Map());
+    const candies = countries.get(review.country);
+    if (!candies.has(review.candy_key)) candies.set(review.candy_key, []);
+    candies.get(review.candy_key).push(review);
+  }
+  const codes = [...countries.keys()].sort((a, b) => countryName(a).localeCompare(countryName(b), 'de'));
+  drawSweetsMap($('sweetsMap'), new Set(codes));
+  $('sweetsMap').setAttribute('aria-label', codes.length ?
+    `Entdeckte Länder: ${codes.map(countryName).join(', ')}` : 'Noch keine Länder entdeckt');
+  $('sweetsCountryCount').textContent = `${codes.length} ${codes.length === 1 ? 'Land entdeckt' : 'Länder entdeckt'}`;
+  updateSweetsNames();
+  const list = $('sweetsList');
+  list.replaceChildren();
+  for (const code of codes) {
+    const section = el('section', 'panel');
+    section.append(el('h3', '', `${countryFlag(code)} ${countryName(code)}`));
+    const ranked = [...countries.get(code).values()].map(items => ({
+      items, candy: items[0].candy, score: items.reduce((sum, item) => sum + item.score, 0) / items.length,
+    })).sort((a, b) => b.score - a.score || a.candy.localeCompare(b.candy, 'de'));
+    const favorites = ranked.filter(item => item.score === ranked[0].score);
+    section.append(el('p', '', `🏆 ${favorites.length === 1 ? 'Bestbewertet' : 'Bestbewertet (Gleichstand)'}: ${favorites.map(item => item.candy).join(', ')}`));
+    const ranking = el('div', 'list');
+    for (const item of ranked) {
+      const card = el('article', 'list-item');
+      card.append(el('h3', '', item.candy));
+      card.append(el('strong', '', `★ ${ratingNumber(item.score)} von 5`));
+      card.append(el('p', 'muted', `${item.items.length} von 2 Bewertungen`));
+      for (const review of item.items) {
+        const detail = el('div', 'list-item');
+        detail.append(el('strong', '', `${review.reviewer} · ${review.score}/5`));
+        if (review.comment) detail.append(el('p', '', review.comment));
+        if (review.mine) {
+          const edit = el('button', 'text-btn', 'Meine Bewertung bearbeiten');
+          edit.type = 'button';
+          edit.onclick = () => {
+            $('sweetsCountry').value = review.country;
+            updateSweetsNames();
+            $('sweetsCandy').value = review.candy;
+            $('sweetsScore').value = String(review.score);
+            $('sweetsComment').value = review.comment;
+            $('sweetsCandy').focus();
+          };
+          detail.append(edit);
+        }
+        card.append(detail);
+      }
+      ranking.append(card);
+    }
+    section.append(ranking);
+    list.append(section);
+  }
+  if (!codes.length) list.append(el('p', 'muted', 'Eure Weltreise beginnt mit der ersten Bewertung.'));
+}
+
+async function loadSweets(review = null) {
+  if (loadingSweets || !state?.sweets_unlocked) return;
+  const ticket = epoch;
+  const owner = state.me.id;
+  loadingSweets = true;
+  $('sweetsSubmit').disabled = true;
+  try {
+    const reviews = await api.rpc('rq_sweets', review ?? {});
+    if (ticket !== epoch || state?.me.id !== owner) return;
+    renderSweets(reviews);
+    if (review) {
+      $('sweetsForm').reset();
+      updateSweetsNames();
+      status('sweetsStatus', 'Bewertung gespeichert.', 'success');
+    } else status('sweetsStatus');
+  } catch (error) {
+    if (ticket === epoch) status('sweetsStatus', error.message, 'error');
+  } finally {
+    if (ticket === epoch && state?.me.id === owner) {
+      loadingSweets = false;
+      $('sweetsSubmit').disabled = false;
+    }
+  }
+}
+
+$('sweetsForm').onsubmit = event => {
+  event.preventDefault();
+  const candy = $('sweetsCandy').value.trim();
+  if (!candy) return;
+  void loadSweets({
+    p_country: $('sweetsCountry').value,
+    p_candy: candy,
+    p_score: Number($('sweetsScore').value),
+    p_comment: $('sweetsComment').value.trim(),
+  });
+};
+
 function renderQuiz(reset = false) {
   // Ein offenes Ergebnis oder eine ungeklärte Übertragung nicht durch Hintergrund-Updates entfernen.
   if (!reset && answer && (answer.busy || answer.result || answer.selected !== null)) return;
@@ -569,8 +707,12 @@ let checkingTips = false;
 setInterval(async () => {
   if (!state || document.hidden || refreshing) return;
   const view = currentView();
-  if (view === 'menu' && (state.wish_movies_unlocked === false || state.delivery_reviews_unlocked === false || state.cleaning_unlocked === false)) {
+  if (view === 'menu' && (state.wish_movies_unlocked === false || state.delivery_reviews_unlocked === false || state.cleaning_unlocked === false || state.sweets_unlocked === false)) {
     await refresh().catch(displayError);
+    return;
+  }
+  if (view === 'sweets' && state.sweets_unlocked === true) {
+    await loadSweets();
     return;
   }
   if (view === 'cleaning' && state.cleaning_unlocked === true) {

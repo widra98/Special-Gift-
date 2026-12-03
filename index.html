@@ -14,7 +14,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <script type="module" src="./app.js?v=20261203-gefunden"></script>
+  <script type="module" src="./app.js?v=20261204-sweets"></script>
 </head>
 <body>
   <header>
@@ -53,6 +53,7 @@
           <a class="menu-card" href="#movies" id="wishMoviesTile" hidden><span class="menu-icon" aria-hidden="true">🍿</span><span><strong>Wunschfilme</strong><span>Filme, die wir zusammen schauen wollen</span></span></a>
           <a class="menu-card" href="#delivery" id="deliveryReviewsTile" hidden><span class="menu-icon" aria-hidden="true">🍔</span><span><strong>Lieferdienst-Kartei</strong><span>Unsere besten und schlechtesten Lieferdienste</span></span></a>
           <a class="menu-card" href="#cleaning" id="cleaningTile" hidden><span class="menu-icon" aria-hidden="true">🧽</span><span><strong>Saubermach Challenge</strong><span>Haushaltsaufgaben erledigen und Punkte sammeln</span></span></a>
+          <a class="menu-card" href="#sweets" id="sweetsTile" hidden><span class="menu-icon" aria-hidden="true">🍬</span><span><strong>Süßigkeiten-Weltreise</strong><span>Unsere Lieblingssüßigkeiten aus aller Welt</span></span></a>
           <a class="menu-card" href="#journal"><span class="menu-icon" aria-hidden="true">📖</span><span><strong>Unser Gefühlslogbuch</strong><span>Eure Gefühle und Mantras zum Wiederansehen.</span></span><span class="arrow" aria-hidden="true">›</span></a>
           <a class="menu-card notes-card" href="#notes"><span class="menu-icon" aria-hidden="true">💌</span><span><strong>Unsere täglichen Notizen</strong><span>Ein Gedanke, ein Bild, ein kleiner Gruß.</span></span><span class="arrow" aria-hidden="true">›</span></a>
           <a class="menu-card" href="#quiz"><span class="menu-icon" aria-hidden="true">❓</span><span><strong>Beziehungs-Quiz</strong><span id="quizSummary">Deine neuen Fragen warten hier.</span></span><span class="arrow" aria-hidden="true">›</span></a>
@@ -185,6 +186,39 @@
           <h2>Meine Aufgaben</h2><div id="cleaningAssigned" class="list"></div>
           <h2>Von mir gestellte Aufgaben</h2><div id="cleaningCreated" class="list"></div>
           <details><summary>Erledigte Aufgaben</summary><div id="cleaningFinished" class="list"></div></details>
+        </div>
+      </section>
+      <section id="view-sweets" class="view" hidden>
+        <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1>Süßigkeiten-Weltreise 🍬</h1>
+        <p id="sweetsLocked" class="panel empty">Die Süßigkeiten-Weltreise wartet hinter Türchen 4.</p>
+        <div id="sweetsMapPanel" class="panel" hidden>
+          <h2>Unsere Weltreise</h2>
+          <p id="sweetsCountryCount" class="muted"></p>
+          <canvas id="sweetsMap" width="720" height="330" style="width:100%;height:auto;display:block;margin-top:12px;border-radius:10px" role="img" aria-label="Weltkarte der entdeckten Länder"></canvas>
+          <p class="muted">Gold markiert Länder, aus denen ihr schon Süßigkeiten bewertet habt.</p>
+        </div>
+        <form id="sweetsForm" class="panel" hidden>
+          <h2>Süßigkeit bewerten</h2>
+          <label for="sweetsCountry">Herkunftsland</label>
+          <select id="sweetsCountry" required><option value="">Land auswählen</option></select>
+          <label for="sweetsCandy">Name der Süßigkeit</label>
+          <input id="sweetsCandy" maxlength="120" list="sweetsNames" placeholder="z. B. Pocky" required>
+          <datalist id="sweetsNames"></datalist>
+          <label for="sweetsScore">Geschmack</label>
+          <select id="sweetsScore" required>
+            <option value="">Bitte bewerten</option>
+            <option value="5">5 ★ · Fantastisch</option><option value="4">4 ★ · Sehr lecker</option>
+            <option value="3">3 ★ · Geht klar</option><option value="2">2 ★ · Eher nicht</option>
+            <option value="1">1 ★ · Gar nicht mein Geschmack</option>
+          </select>
+          <label for="sweetsComment">Was hat euch daran gefallen? (optional)</label>
+          <textarea id="sweetsComment" maxlength="500" rows="3" placeholder="Unsere Eindrücke"></textarea>
+          <button class="primary" type="submit" id="sweetsSubmit">Bewertung speichern</button>
+        </form>
+        <p id="sweetsStatus" class="status" role="status" hidden></p>
+        <div id="sweetsRanking" hidden>
+          <h2>Lieblingssüßigkeiten nach Land</h2>
+          <div id="sweetsList" class="list" aria-label="Unsere Länder und Lieblingssüßigkeiten"></div>
         </div>
       </section>
       <section id="view-quiz" class="view" hidden>
