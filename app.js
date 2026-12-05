@@ -1,5 +1,6 @@
 import {countryCodes, countryName, countryFlag, drawSweetsMap} from './sweets-map.js?v=20261204';
-import { AdventCalendar } from './advent.js?v=20261204-sweets';
+import { PubQuiz } from './pubquiz.js?v=20261205';
+import { AdventCalendar } from './advent.js?v=20261205-kneipe';
 import { Features } from './features.js?v=20261017-albums';
 import { MoodsPanel } from './moods.js?v=20261016-moods';
 import { TogetherPanel } from './together.js?v=20261016-together';
@@ -13,7 +14,11 @@ const api = new QuizApi(config);new BirthdayVideos(api);
 const notes = new NotesPanel(api, config.supabaseUrl);
 const advent = new AdventCalendar(api, async day => {
   await refresh();
-  return [null, state?.wish_movies_unlocked, state?.delivery_reviews_unlocked, state?.cleaning_unlocked, state?.sweets_unlocked][day] === true;
+  return [null, state?.wish_movies_unlocked, state?.delivery_reviews_unlocked, state?.cleaning_unlocked, state?.sweets_unlocked, state?.pubquiz_unlocked][day] === true;
+});
+const pubquiz = new PubQuiz(api, async () => {
+  if (refreshing) await refreshing.catch(displayError);
+  if (state) await refresh().catch(displayError);
 });
 const features = new Features(api, config.supabaseUrl, () => refresh().catch(displayError));
 const moods = new MoodsPanel(api, config.supabaseUrl, displayError);
@@ -25,7 +30,7 @@ const el = (tag, className, text) => {
   if (text !== undefined) node.textContent = text;
   return node;
 };
-const views = ['menu', 'quiz', 'create', 'notes', 'wishes', 'mystery', 'gallery', 'rewards', 'match', 'moods', 'journal', 'mantra', 'care', 'advent', 'movies', 'delivery', 'cleaning', 'sweets'];
+const views = ['menu', 'quiz', 'create', 'notes', 'wishes', 'mystery', 'gallery', 'rewards', 'match', 'moods', 'journal', 'mantra', 'care', 'advent', 'movies', 'delivery', 'cleaning', 'sweets', 'pubquiz'];
 let rewards = [];
 let state = null;
 let answer = null;
@@ -85,10 +90,11 @@ function showRoute(scroll = false) {
   $('sweetsMapPanel').hidden = !sweetsUnlocked;
   $('sweetsRanking').hidden = !sweetsUnlocked;
   if (sweetsUnlocked && currentView() === 'sweets') void loadSweets();
+  pubquiz.route(currentView(), state);
   if (scroll) window.scrollTo(0, 0);
 }
 function showLogin() {
-  advent.reset(); notes.reset(); features.reset(); moods.reset(); together.reset();
+  advent.reset(); pubquiz.reset(); notes.reset(); features.reset(); moods.reset(); together.reset();
   state = null; answer = null; shownQuestion = null; draft = null; pendingReward = null; restoredFor = null;
   creating = false; redeeming = false; loadingMovies = false;
   $('wishMovieForm').reset(); $('wishMovieSubmit').disabled = false;
@@ -112,6 +118,7 @@ function showLogin() {
   $('sweetsForm').reset();
   $('sweetsSubmit').disabled = false;
   $('sweetsTile').hidden = true;
+  $('pubquizTile').hidden = true;
   $('sweetsList').replaceChildren();
   $('sweetsNames').replaceChildren();
   $('sweetsCountryCount').textContent = '';
@@ -707,7 +714,7 @@ let checkingTips = false;
 setInterval(async () => {
   if (!state || document.hidden || refreshing) return;
   const view = currentView();
-  if (view === 'menu' && (state.wish_movies_unlocked === false || state.delivery_reviews_unlocked === false || state.cleaning_unlocked === false || state.sweets_unlocked === false)) {
+  if (view === 'menu' && (state.wish_movies_unlocked === false || state.delivery_reviews_unlocked === false || state.cleaning_unlocked === false || state.sweets_unlocked === false || state.pubquiz_unlocked === false)) {
     await refresh().catch(displayError);
     return;
   }

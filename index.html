@@ -14,7 +14,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <script type="module" src="./app.js?v=20261204-sweets"></script>
+  <link rel="stylesheet" href="./pubquiz.css?v=20261205">
+  <script type="module" src="./app.js?v=20261205-kneipe"></script>
 </head>
 <body>
   <header>
@@ -54,6 +55,7 @@
           <a class="menu-card" href="#delivery" id="deliveryReviewsTile" hidden><span class="menu-icon" aria-hidden="true">🍔</span><span><strong>Lieferdienst-Kartei</strong><span>Unsere besten und schlechtesten Lieferdienste</span></span></a>
           <a class="menu-card" href="#cleaning" id="cleaningTile" hidden><span class="menu-icon" aria-hidden="true">🧽</span><span><strong>Saubermach Challenge</strong><span>Haushaltsaufgaben erledigen und Punkte sammeln</span></span></a>
           <a class="menu-card" href="#sweets" id="sweetsTile" hidden><span class="menu-icon" aria-hidden="true">🍬</span><span><strong>Süßigkeiten-Weltreise</strong><span>Unsere Lieblingssüßigkeiten aus aller Welt</span></span></a>
+          <a class="menu-card" href="#pubquiz" id="pubquizTile" hidden><span class="menu-icon" aria-hidden="true">🍻</span><span><strong>Kneipenquiz</strong><span>10 Fragen · 2 Spieler · 1 Prämienpunkt</span></span><span class="arrow" aria-hidden="true">›</span></a>
           <a class="menu-card" href="#journal"><span class="menu-icon" aria-hidden="true">📖</span><span><strong>Unser Gefühlslogbuch</strong><span>Eure Gefühle und Mantras zum Wiederansehen.</span></span><span class="arrow" aria-hidden="true">›</span></a>
           <a class="menu-card notes-card" href="#notes"><span class="menu-icon" aria-hidden="true">💌</span><span><strong>Unsere täglichen Notizen</strong><span>Ein Gedanke, ein Bild, ein kleiner Gruß.</span></span><span class="arrow" aria-hidden="true">›</span></a>
           <a class="menu-card" href="#quiz"><span class="menu-icon" aria-hidden="true">❓</span><span><strong>Beziehungs-Quiz</strong><span id="quizSummary">Deine neuen Fragen warten hier.</span></span><span class="arrow" aria-hidden="true">›</span></a>
@@ -220,6 +222,13 @@
           <h2>Lieblingssüßigkeiten nach Land</h2>
           <div id="sweetsList" class="list" aria-label="Unsere Länder und Lieblingssüßigkeiten"></div>
         </div>
+      </section>
+      <section id="view-pubquiz" class="view" hidden>
+        <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1>Kneipenquiz 🍻</h1>
+        <p class="intro">200 Fragen, 10 zufällige pro Runde. Vier Antworten, eine richtige. Wer mehr weiß, gewinnt genau einen Prämienpunkt. Bei Gleichstand geht ihr beide leer aus.</p>
+        <p id="pubquizLocked" class="panel empty">Das Kneipenquiz wartet hinter Türchen 5.</p>
+        <div id="pubquizPanel" hidden></div>
+        <p id="pubquizStatus" class="status" role="status" hidden></p>
       </section>
       <section id="view-quiz" class="view" hidden>
         <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1>Wie gut kennst du mich?</h1>
