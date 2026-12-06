@@ -1,3 +1,4 @@
+import { mountElfPost } from './elfenpost.js?v=20261206';
 const element = (tag, text, cls) => {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
@@ -138,6 +139,7 @@ export class AdventCalendar {
       this.root.append(box);
       if (unlocked) {
         this.showContent(box, record, ticket);
+        if (d.slot === 2 && d.day === 6) mountElfPost(box, {api:this.api, signal:this.controller.signal});
         box.querySelector('h2')?.focus();
         if ([1, 2, 3, 4, 5].includes(d.day) && this.onFeatureDoorOpen) {
           const featureUnlocked = await this.onFeatureDoorOpen(d.day);
@@ -166,7 +168,7 @@ export class AdventCalendar {
       } else {
         this.puzzleFlow(box, d.day, record.puzzle,
           guess => this.rpc('guess', {slot: d.slot, day: d.day, guess}),
-          () => [3, 4, 5].includes(d.day)
+          () => [3, 4, 5, 6].includes(d.day)
             ? this.door({...d, solved: true})
             : this.board('Richtig! Tippe auf das jetzt sichtbare Motiv für deine Überraschung.', d.day),
           ticket);
@@ -176,7 +178,7 @@ export class AdventCalendar {
     }
   }
   puzzleFlow(box, day, question, check, onSolved, ticket) {
-    if (![3, 4, 5].includes(day)) {
+    if (![3, 4, 5, 6].includes(day)) {
       this.puzzleForm(box, question, check, onSolved, ticket);
       return;
     }
@@ -184,7 +186,7 @@ export class AdventCalendar {
     const clue = element('p', question, 'ad-body');
     const found = button('Gefunden', () => {
       step.replaceChildren();
-      this.puzzleForm(step, ({3:'Na was haben die Elfen denn das gebracht?',4:'Was haben die Elfen diesmal versteckt?',5:'Was haben dir die Elfen heute hinterlassen?'})[day], check, onSolved, ticket);
+      this.puzzleForm(step, ({3:'Na was haben die Elfen denn das gebracht?',4:'Was haben die Elfen diesmal versteckt?',5:'Was haben dir die Elfen heute hinterlassen?',6:'Was steht auf der Packung, die du gefunden hast?'})[day], check, onSolved, ticket);
       step.querySelector('input')?.focus();
     }, 'primary');
     step.append(clue, found);
@@ -264,11 +266,15 @@ export class AdventCalendar {
       box.append(element('p', 'Trage Rätsel und Lösungswort ein, um die Freischaltung auszuprobieren.'));
       return;
     }
+    const showPreviewContent = () => {
+      content.replaceChildren();
+      this.showContent(content, data, ticket);
+      if (data.slot === 2 && data.day === 6) mountElfPost(content, {preview:true, signal:this.controller.signal});
+    };
     const showTile = solved => {
       tileBox.replaceChildren(this.tile({...data, day: data.day ?? 1, due: true, solved}, false, () => {
         if (solved) {
-          content.replaceChildren();
-          this.showContent(content, data, ticket);
+          showPreviewContent();
         } else {
           content.querySelector('input')?.focus();
         }
@@ -282,9 +288,8 @@ export class AdventCalendar {
       solved: data.answer.split('|').some(value => value.trim() && value.trim().toLowerCase() === guess.toLowerCase()),
     }), () => {
       showTile(true);
-      if ([3, 4, 5].includes(data.day)) {
-        content.replaceChildren();
-        this.showContent(content, data, ticket);
+      if ([3, 4, 5, 6].includes(data.day)) {
+        showPreviewContent();
       } else {
         content.replaceChildren(element('p', 'Richtig! Tippe jetzt auf das sichtbare Motiv.'));
       }
@@ -293,6 +298,7 @@ export class AdventCalendar {
   edit(record,ticket) {
     const box=element('section',undefined,'ad-box'); this.root.append(box);
     this.heading('Kiras Werkzeugkasten',box).focus();
+    if (record.slot === 2 && record.day === 6) mountElfPost(box, {api:this.api, editor:true, signal:this.controller.signal});
     const form=element('form'), fields=element('fieldset');form.append(fields);box.append(form);
     const day = field(fields, 'Dezembertag', 'select');
     const byDay = new Map(this.state.doors.filter(d => d.day != null).map(d => [d.day, d]));

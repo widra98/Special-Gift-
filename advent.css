@@ -35,3 +35,16 @@
 .ad-preview-tile {width:min(190px,100%);margin:16px 0}
 .ad-preview-tile .ad-door {display:block;width:100%}
 #adventPanel .ad-favorites {margin:0 0 10px;font-size:clamp(1.45rem,6vw,2rem);line-height:1.2}
+
+.elf-post {margin:1rem 0;padding:1rem;border-radius:16px;background:#231b2c;border:1px solid #705679;color:#fff6e9}
+.elf-post h3 {margin:0 0 .8rem;color:#f8d5a8;font:600 1.25rem Georgia,serif}
+.elf-choices {display:grid;gap:.5rem}
+.elf-log {display:flex;flex-direction:column;gap:.6rem}
+.elf-bubble {max-width:min(86%,34rem);align-self:flex-start;background:#46364f;border-radius:12px 12px 12px 3px;padding:.6rem .8rem;overflow-wrap:anywhere}
+.elf-own {align-self:flex-end;background:#3c5047;border-radius:12px 12px 3px 12px}
+.elf-bubble strong,.elf-bubble time {font-size:.75rem;color:#f3d8ad}
+.elf-bubble p {margin:.25rem 0;white-space:pre-wrap}
+.elf-bubble time {display:block;text-align:right;color:#e2d5dd}
+.elf-compose:not([hidden]) {display:grid;gap:.5rem;margin-top:1rem}
+.elf-compose textarea {width:100%;box-sizing:border-box}
+.elf-post .status:empty {display:none}
