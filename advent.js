@@ -1,3 +1,4 @@
+import { showLegalDoor } from './rechtsabteilung.js?v=20261207';
 import { mountElfPost } from './elfenpost.js?v=20261206';
 const element = (tag, text, cls) => {
   const node = document.createElement(tag);
@@ -132,6 +133,12 @@ export class AdventCalendar {
     const editor = this.state.editor;
     const unlocked = d.solved || d.opened;
     try {
+      if (d.slot === 3 && d.day === 7) {
+        const box = element('article', undefined, 'ad-box');
+        this.root.append(box);
+        await showLegalDoor(box, this.api, editor);
+        return;
+      }
       const record = await this.rpc(editor ? 'edit' : unlocked ? 'open' : 'challenge', {slot: d.slot, day: d.day});
       if (ticket !== this.serial) return;
       if (editor) { back.remove(); this.edit(record, ticket); return; }

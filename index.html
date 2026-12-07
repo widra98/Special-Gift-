@@ -15,7 +15,7 @@
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./pubquiz.css?v=20261205">
-  <script type="module" src="./app.js?v=20261206-matcha"></script>
+  <script type="module" src="./app.js?v=20261207-jura"></script>
 </head>
 <body>
   <header>
@@ -51,6 +51,7 @@
         <a id="mantraHome" class="mantra-home" href="#mantra"></a>
         <div class="menu-grid">
           <a class="menu-card advent-menu" href="#advent"><span class="menu-icon" aria-hidden="true">✶</span><span><strong>Adventskalender</strong><span>24 Türchen für Richard · Dezember 2026</span></span></a>
+          <a class="menu-card" href="#rechtsabteilung" id="legalTile" hidden><span class="menu-icon" aria-hidden="true">⚖️</span><span><strong>Rechtsabteilung Weihnachtsmann GmbH</strong></span></a>
           <a class="menu-card" href="#movies" id="wishMoviesTile" hidden><span class="menu-icon" aria-hidden="true">🍿</span><span><strong>Wunschfilme</strong><span>Filme, die wir zusammen schauen wollen</span></span></a>
           <a class="menu-card" href="#delivery" id="deliveryReviewsTile" hidden><span class="menu-icon" aria-hidden="true">🍔</span><span><strong>Lieferdienst-Kartei</strong><span>Unsere besten und schlechtesten Lieferdienste</span></span></a>
           <a class="menu-card" href="#cleaning" id="cleaningTile" hidden><span class="menu-icon" aria-hidden="true">🧽</span><span><strong>Saubermach Challenge</strong><span>Haushaltsaufgaben erledigen und Punkte sammeln</span></span></a>
@@ -111,6 +112,11 @@
         <a class="btn-back" href="#menu">‹ Zurück zum Menü</a>
         <div class="ad-heading"><p class="eyebrow">Dezember 2026</p><h1>Adventskalender</h1></div>
         <div id="adventPanel"></div>
+      </section>
+      <section id="view-rechtsabteilung" class="view" hidden>
+        <a class="btn-back" href="#menu">‹ Zurück zum Menü</a>
+        <h1>Rechtsabteilung Weihnachtsmann GmbH</h1>
+        <div id="legalChat" class="elf-post" aria-live="polite"></div>
       </section>
       <section id="view-movies" class="view" hidden>
         <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1>Wunschfilme</h1>
