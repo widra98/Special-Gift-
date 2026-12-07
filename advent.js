@@ -1,4 +1,4 @@
-import { showLegalDoor } from './rechtsabteilung.js?v=20261207';
+import { showLegalDoor } from './rechtsabteilung.js?v=20261208';
 import { mountElfPost } from './elfenpost.js?v=20261206';
 const element = (tag, text, cls) => {
   const node = document.createElement(tag);
@@ -26,7 +26,8 @@ const formats = {
   ogg:'audio/ogg', opus:'audio/ogg', wav:'audio/wav', aac:'audio/aac', flac:'audio/flac'
 };
 const kinds = ['Nachricht','Aufgabe','Geschenkhinweis','Gutschein','Rätsel'];
-const captions = ['Portal','Kaffeetasse','Waage','Badminton','Nordpol','Pommes','Zombie','Sofa','Paar','Nikolausstiefel','Festliche Kostüme','Weihnachtsputz','Plätzchen','Berge','Strand','Käsefondue','Winterspaziergang','Süßigkeiten','Haustür','Burg','Wintertreffen','Hopfen','Flugreise','Weihnachtsbaum'];
+const captions = ['Portal','Kaffeetasse','Waage','Badminton','Nordpol','Pommes','Zombie','Sofa','Paar','Nikolausstiefel','Dönerspieße','Weihnachtsputz','Plätzchen','Berge','Strand','Käsefondue','Winterspaziergang','Süßigkeiten','Haustür','Burg','Wintertreffen','Hopfen','Flugreise','Weihnachtsbaum'];
+const isDoenerDoor = d => d.slot === 11 && d.day === 8;
 const bucket = 'rq-advent26';
 const decemberDays = Array.from({length: 24}, (_, i) => i + 1);
 
@@ -145,7 +146,15 @@ export class AdventCalendar {
       const box = element('article', undefined, 'ad-box');
       this.root.append(box);
       if (unlocked) {
-        this.showContent(box, record, ticket);
+        if (isDoenerDoor(d)) {
+          const body = d.opened ? 'Deine Post zu Türchen 8 liegt in der Rechtsabteilung.' : record.body;
+          this.showContent(box, {...record, body, bonus:''}, ticket);
+          const link = element('a', 'Nachricht in der Rechtsabteilung lesen', 'btn-back');
+          link.href = '#rechtsabteilung';
+          box.append(link);
+        } else {
+          this.showContent(box, record, ticket);
+        }
         if (d.slot === 2 && d.day === 6) mountElfPost(box, {api:this.api, signal:this.controller.signal});
         box.querySelector('h2')?.focus();
         if ([1, 2, 3, 4, 5].includes(d.day) && this.onFeatureDoorOpen) {
@@ -175,7 +184,7 @@ export class AdventCalendar {
       } else {
         this.puzzleFlow(box, d.day, record.puzzle,
           guess => this.rpc('guess', {slot: d.slot, day: d.day, guess}),
-          () => [3, 4, 5, 6].includes(d.day)
+          () => isDoenerDoor(d) || [3, 4, 5, 6].includes(d.day)
             ? this.door({...d, solved: true})
             : this.board('Richtig! Tippe auf das jetzt sichtbare Motiv für deine Überraschung.', d.day),
           ticket);
@@ -295,7 +304,7 @@ export class AdventCalendar {
       solved: data.answer.split('|').some(value => value.trim() && value.trim().toLowerCase() === guess.toLowerCase()),
     }), () => {
       showTile(true);
-      if ([3, 4, 5, 6].includes(data.day)) {
+      if (isDoenerDoor(data) || [3, 4, 5, 6].includes(data.day)) {
         showPreviewContent();
       } else {
         content.replaceChildren(element('p', 'Richtig! Tippe jetzt auf das sichtbare Motiv.'));

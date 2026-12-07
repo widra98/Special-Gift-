@@ -23,10 +23,13 @@ function node(tag, text, cls) {
 function showChat(panel, record, editor) {
   const log = node('div', '', 'elf-log');
   log.setAttribute('role', 'log');
-  for (const [sender, message, own] of [
+  const history = record.offen ? [
     ['Richard', answers[record.stand], !editor],
     [title, record.bescheid, editor]
-  ]) {
+  ] : [];
+  if (record.brief) history.push([title, record.brief, editor]);
+  if (record.antwort) history.push(['Richard', record.antwort, !editor], [title, record.schluss, editor]);
+  for (const [sender, message, own] of history) {
     const bubble = node('div', '', own ? 'elf-bubble elf-own' : 'elf-bubble');
     bubble.append(node('strong', sender), node('p', message));
     log.append(bubble);
@@ -88,27 +91,75 @@ export class LegalOffice {
     this.panel.replaceChildren();
     this.record = null;
     this.owner = null;
+    this.draft = '';
+    this.active = false;
   }
   async route(name, user) {
     if (!user) return;
     if (user.id !== this.owner) { this.reset(); this.owner = user.id; }
     const serial = ++this.serial;
     const inChat = name === 'rechtsabteilung';
+    if (!inChat) this.active = false;
     if (!inChat && name !== 'menu') return;
     try {
-      const record = this.record || await this.api.rpc('rq_matcha_akte');
+      const record = await this.api.rpc('rq_rechtspost');
       if (serial !== this.serial) return;
-      this.tile.hidden = !record.offen;
-      if (record.offen) {
-        this.record = record;
-        if (inChat) showChat(this.panel, record, user.person === 'kira');
-      } else if (inChat) this.panel.textContent = 'Öffne zuerst Türchen 7 und wende dich an die Rechtsabteilung.';
+      this.tile.hidden = !(record.offen || record.brief);
+      if (!inChat) return;
+      if (this.tile.hidden) {
+        this.active = false;
+        this.panel.textContent = 'Öffne zuerst Türchen 7 oder löse das Rätsel hinter der 8.';
+        return;
+      }
+      if (!this.active || this.record !== JSON.stringify(record)) this.render(record, user);
     } catch (error) {
-      if (serial === this.serial && inChat) {
+      if (serial === this.serial && inChat && !this.active) {
         const retry = node('button','Erneut laden','secondary');
         retry.onclick = () => this.route(name,user);
         this.panel.replaceChildren(node('p',error.message,'status'),retry);
       }
     }
+  }
+  render(record, user) {
+    this.record = JSON.stringify(record);
+    this.active = true;
+    const editor = user.person === 'kira';
+    showChat(this.panel, record, editor);
+    if (!record.brief || record.antwort || editor) return;
+    const form = node('form', '', 'elf-compose');
+    const input = node('textarea');
+    input.setAttribute('aria-label', 'Deine Antwort an die Rechtsabteilung');
+    input.placeholder = 'Deine Antwort an die Rechtsabteilung …';
+    input.maxLength = 4000;
+    input.rows = 3;
+    input.required = true;
+    input.value = this.draft;
+    input.oninput = () => { this.draft = input.value; };
+    const send = node('button', 'Antwort senden', 'primary');
+    send.type = 'submit';
+    const status = node('p', '', 'status');
+    status.setAttribute('role','status');
+    form.append(input, send, status);
+    this.panel.append(form);
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (send.disabled || !input.value.trim()) { input.focus(); return; }
+      send.disabled = true;
+      input.readOnly = true;
+      try {
+        const next = await this.api.rpc('rq_rechtspost', {antwort:input.value.trim()});
+        if (this.owner !== user.id) return;
+        this.draft = '';
+        if (this.active && form.isConnected) {
+          this.serial++;
+          this.render(next, user);
+        }
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        input.readOnly = false;
+        send.disabled = false;
+      }
+    };
   }
 }
