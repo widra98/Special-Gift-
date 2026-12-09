@@ -1,4 +1,4 @@
-import { showLegalDoor } from './rechtsabteilung.js?v=20261208';
+import { showLegalDoor } from './rechtsabteilung.js?v=20261209-schule';
 import { mountElfPost } from './elfenpost.js?v=20261206';
 const element = (tag, text, cls) => {
   const node = document.createElement(tag);
@@ -26,7 +26,7 @@ const formats = {
   ogg:'audio/ogg', opus:'audio/ogg', wav:'audio/wav', aac:'audio/aac', flac:'audio/flac'
 };
 const kinds = ['Nachricht','Aufgabe','Geschenkhinweis','Gutschein','Rätsel'];
-const captions = ['Portal','Kaffeetasse','Waage','Badminton','Nordpol','Pommes','Zombie','Sofa','Paar','Nikolausstiefel','Dönerspieße','Weihnachtsputz','Plätzchen','Berge','Strand','Käsefondue','Winterspaziergang','Süßigkeiten','Haustür','Burg','Wintertreffen','Hopfen','Flugreise','Weihnachtsbaum'];
+const captions = ['Portal','Kaffeetasse','Waage','Badminton','Nordpol','Pommes','Zombie','Psychologie','Paar','Nikolausstiefel','Dönerspieße','Weihnachtsputz','Plätzchen','Berge','Strand','Käsefondue','Winterspaziergang','Süßigkeiten','Haustür','Burg','Wintertreffen','Hopfen','Flugreise','Weihnachtsbaum'];
 const isDoenerDoor = d => d.slot === 11 && d.day === 8;
 const bucket = 'rq-advent26';
 const decemberDays = Array.from({length: 24}, (_, i) => i + 1);
@@ -134,6 +134,15 @@ export class AdventCalendar {
     const editor = this.state.editor;
     const unlocked = d.solved || d.opened;
     try {
+      if (d.slot === 8 && d.day === 9) {
+        if (!editor) await this.api.rpc('rq_elf9', {aktion:'oeffnen',daten:{op:crypto.randomUUID()}});
+        if (ticket !== this.serial) return;
+        this.heading('Sie haben eine neue Nachricht vom Kundendienst!', this.root).focus();
+        const link = element('a', 'Nachricht lesen', 'btn-back');
+        link.href = '#kundendienst';
+        this.root.append(link);
+        return;
+      }
       if (d.slot === 3 && d.day === 7) {
         const box = element('article', undefined, 'ad-box');
         this.root.append(box);
@@ -284,7 +293,7 @@ export class AdventCalendar {
     }
     const showPreviewContent = () => {
       content.replaceChildren();
-      this.showContent(content, data, ticket);
+      this.showContent(content, isDoenerDoor(data) ? {...data, bonus:''} : data, ticket);
       if (data.slot === 2 && data.day === 6) mountElfPost(content, {preview:true, signal:this.controller.signal});
     };
     const showTile = solved => {

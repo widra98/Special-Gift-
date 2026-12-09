@@ -48,3 +48,13 @@
 .elf-compose:not([hidden]) {display:grid;gap:.5rem;margin-top:1rem}
 .elf-compose textarea {width:100%;box-sizing:border-box}
 .elf-post .status:empty {display:none}
+
+.elf-bubble .legal-ink {margin-top:.85rem;font-family:"Segoe Print","Bradley Hand",cursive;font-size:1.15rem;font-style:italic;line-height:1.4;color:#ffdfaa}
+.elf-bubble .legal-pencil {margin-top:.45rem;font-family:"Courier New",monospace;font-size:1rem;font-weight:700;letter-spacing:.035em;color:#ffbcb2}
+.elf-class-feed {display:grid;gap:1rem;margin-top:1rem}
+.elf-class-feed article {min-width:0}
+.elf-class-feed img,.elf-class-feed video {display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:10px}
+.elf-class-feed audio {width:100%}
+.elf-class-feed p,.elf-log p {white-space:pre-wrap;overflow-wrap:anywhere}
+.elf-reactions {display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.7rem}
+.elf-reactions button[aria-pressed=true] {outline:2px solid currentColor}

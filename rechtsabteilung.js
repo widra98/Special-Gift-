@@ -20,6 +20,20 @@ function node(tag, text, cls) {
   if (cls) el.className = cls;
   return el;
 }
+function letterParagraphs(record) {
+  let body = record.brief;
+  let notes = record.randnotizen;
+  if (!Array.isArray(notes)) {
+    // Older databases returned the typesetting instructions inside the letter.
+    const parts = body.split(/\s*(?:Handschriftlich darunter|Darunter in anderer Schrift)\s*:\s*/i);
+    body = parts.shift();
+    notes = parts.map(text => text.trim().replace(/^„|“$/g, ''));
+  }
+  return [
+    node('p', body),
+    ...notes.map((text, index) => node('p', text, index === 0 ? 'legal-ink' : 'legal-pencil'))
+  ];
+}
 function showChat(panel, record, editor) {
   const log = node('div', '', 'elf-log');
   log.setAttribute('role', 'log');
@@ -27,11 +41,13 @@ function showChat(panel, record, editor) {
     ['Richard', answers[record.stand], !editor],
     [title, record.bescheid, editor]
   ] : [];
-  if (record.brief) history.push([title, record.brief, editor]);
+  if (record.brief) history.push([title, record.brief, editor, true]);
   if (record.antwort) history.push(['Richard', record.antwort, !editor], [title, record.schluss, editor]);
-  for (const [sender, message, own] of history) {
+  for (const [sender, message, own, letter] of history) {
     const bubble = node('div', '', own ? 'elf-bubble elf-own' : 'elf-bubble');
-    bubble.append(node('strong', sender), node('p', message));
+    bubble.append(node('strong', sender));
+    if (letter) bubble.append(...letterParagraphs(record));
+    else bubble.append(node('p', message));
     log.append(bubble);
   }
   panel.replaceChildren(log);
@@ -104,7 +120,7 @@ export class LegalOffice {
     try {
       const record = await this.api.rpc('rq_rechtspost');
       if (serial !== this.serial) return;
-      this.tile.hidden = !(record.offen || record.brief);
+      this.tile.hidden = !(record.offen || record.brief || record.uebergabe);
       if (!inChat) return;
       if (this.tile.hidden) {
         this.active = false;
@@ -125,7 +141,7 @@ export class LegalOffice {
     this.active = true;
     const editor = user.person === 'kira';
     showChat(this.panel, record, editor);
-    if (!record.brief || record.antwort || editor) return;
+    if (!record.brief || record.antwort || editor || record.uebergabe) return;
     const form = node('form', '', 'elf-compose');
     const input = node('textarea');
     input.setAttribute('aria-label', 'Deine Antwort an die Rechtsabteilung');
