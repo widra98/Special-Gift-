@@ -1,3 +1,4 @@
+import { mountReference } from './fotoduell.js?v=20261211';
 const routes = {menu:'menu', kundendienst:'service', rechtsabteilung:'recht', elfenweiterbildung:'feed'};
 const panels = {service:'elfService', recht:'elfLaw', feed:'elfSchool'};
 const reactions = {hoch:'👍 Gefällt mir', runter:'👎 Gefällt mir nicht', reden:'💬 Darüber reden'};
@@ -43,6 +44,7 @@ export class ElfDesk {
     clearTimeout(this.roseTimer);
     this.roseTimer = null;
     this.roseStep = null;
+    this.resumeRose = false;
     this.serial++;
     this.welcome?.dialog?.remove();
     this.welcome = null;
@@ -59,7 +61,7 @@ export class ElfDesk {
   reset() {
     this.leave(); this.view = null; this.user = null;
     this.drafts = {}; this.sender = 'Kira';
-    $('elfServiceTile').hidden = $('elfSchoolTile').hidden = true;
+    $('duellTile').hidden = $('elfServiceTile').hidden = $('elfSchoolTile').hidden = true;
   }
   async route(name,user) {
     if (!user) return;
@@ -78,7 +80,7 @@ export class ElfDesk {
     if (this.status) this.status.textContent = text;
   }
   get chatRpc() {
-    return this.view === 'menu' || this.view === 'service' ? 'rq_rosenpost' : 'rq_elf9';
+    return this.view === 'menu' || this.view === 'service' ? 'rq_appell' : 'rq_elf9';
   }
   async read() {
     if (this.busy || this.loading) return;
@@ -97,7 +99,7 @@ export class ElfDesk {
     const identity = JSON.stringify([action,data]);
     if (identity !== this.pending?.identity) this.pending = {identity,op:crypto.randomUUID()};
     const args = {...data, view:this.view, op:this.pending.op};
-    if (action !== 'rosenpost') this.message('Wird gespeichert …');
+    if (!['rosenpost','appellpost'].includes(action)) this.message('Wird gespeichert …');
     try {
       if (prepare) await prepare();
       if (this.serial !== token) return;
@@ -153,23 +155,28 @@ export class ElfDesk {
     }
   }
   scheduleRose(data) {
-    if (this.roseStep !== data.rosenstand) {
+    const isAppell = data.appellstand != null;
+    const step = isAppell ? 'appell' + data.appellstand : data.rosenstand;
+    if (this.roseStep !== step) {
       clearTimeout(this.roseTimer);
       this.roseTimer = null;
     }
-    this.roseStep = data.rosenstand;
+    this.roseStep = step;
     if (this.editor || !data.tippt || this.roseTimer || document.hidden) return;
     this.roseTimer = setTimeout(() => {
       this.roseTimer = null;
-      if (!document.hidden && this.view === 'service') void this.write('rosenpost', {stand:data.rosenstand});
+      if (!document.hidden && this.view === 'service') void this.write(isAppell ? 'appellpost' : 'rosenpost', {stand:isAppell ? data.appellstand : data.rosenstand});
     }, 2000);
   }
   draw(data) {
+    if ('fotoduell' in data) $('duellTile').hidden = !data.fotoduell;
+    const rosePaused = data.fotoduell && data.rosenstand != null && data.rosenstand < 21 && !this.resumeRose;
+    if (rosePaused) data = {...data,tippt:null};
     if ('rosenzeit' in data || data.service !== 'zu') $('elfServiceTile').hidden = data.service === 'zu' && !data.rosenzeit;
     $('elfSchoolTile').hidden = !this.editor && !data.schule;
     if (!panels[this.view]) return;
     if (this.view === 'feed' && data.schule && !this.editor) void this.checkWelcome();
-    const newRoseStep = this.view === 'service' && data.rosenstand != null && data.rosenstand !== this.roseStep;
+    const newRoseStep = this.view === 'service' && (data.appellstand != null ? 'appell'+data.appellstand !== this.roseStep : data.rosenstand != null && data.rosenstand !== this.roseStep);
     if (this.view === 'service') this.scheduleRose(data);
     const key = JSON.stringify(data);
     if (key === this.key) return;
@@ -187,7 +194,7 @@ export class ElfDesk {
     root.replaceChildren(); this.status = null;
     if (this.view === 'feed') { root.append(el('p','Die Einladung steht noch aus.')); return; }
     const step = data[this.view];
-    if (step === 'zu' && data.rosenstand == null) {
+    if (step === 'zu' && data.rosenstand == null && data.appellstand == null && !data.fotoduell) {
       if (this.view === 'service') root.append(el('p','Der Kundendienst öffnet mit Türchen 9.'));
       return;
     }
@@ -198,6 +205,13 @@ export class ElfDesk {
       if (msg.sender === 'System') {
         log.append(el('p',msg.text,'rose-notice')); continue;
       }
+      if (msg.sender === 'Personalstelle' && data.ausweis) {
+        const card = el('figure','','duell-card');
+        card.append(el('figcaption', msg.text));
+        mountReference(card,this.api);
+        log.append(card);
+        continue;
+      }
       const own = this.editor ? msg.sender !== 'Richard' : msg.sender === 'Richard';
       const b = el('div','',own ? 'elf-bubble elf-own' : 'elf-bubble');
       b.append(el('strong',msg.sender),el('p',msg.text)); log.append(b);
@@ -205,13 +219,26 @@ export class ElfDesk {
     box.append(log); root.append(box);
     if (this.view === 'service' && data.recht !== 'zu') box.append(link('Zur Rechtsabteilung','#rechtsabteilung'));
     if (data.schule) box.append(link('Zur Elfenweiterbildung','#elfenweiterbildung'));
-    if (this.view === 'service' && data.rosenstand != null) {
+    if (this.view === 'service' && data.fotoduell) {
+      box.append(link('Zum Fotoduell','#fotoduell'));
+      if (step === 'zu' && data.rosenstand == null) return;
+      if (rosePaused && !this.editor) {
+        box.append(button('Rosenpost weiterlesen',()=>{this.resumeRose=true;this.key='';void this.read();}));
+        return;
+      }
+    }
+    if (this.view === 'service' && (data.rosenstand != null || data.appellstand != null)) {
       const tail = el('div','','rose-tail');
       box.insertBefore(tail, log.nextSibling);
       if (data.tippt && !this.editor) {
         const status = el('p',data.tippt + ' tippt …','rose-typing');
         status.setAttribute('role','status');
         tail.append(status);
+      }
+      if (!this.editor && data.auswahl) {
+        const choices = el('div','','elf-choices');
+        for (const text of data.auswahl) choices.append(button(text,()=>this.write('appellwahl',{stand:data.appellstand,text})));
+        tail.append(choices);
       }
       if (!this.editor && data.rosenstand === 18) {
         const choices = el('div','','elf-choices');
@@ -221,7 +248,7 @@ export class ElfDesk {
         tail.append(choices);
       }
       if (followRose && !this.editor) tail.scrollIntoView({block:'nearest'});
-      if (step === 'zu' || (!this.editor && data.rosenstand < 21)) return;
+      if (step === 'zu' || (!this.editor && (data.appellstand != null || data.rosenstand < 21))) return;
     }
     const kanal = this.view;
     if (!this.editor && step === 'wahl') {

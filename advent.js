@@ -26,7 +26,7 @@ const formats = {
   ogg:'audio/ogg', opus:'audio/ogg', wav:'audio/wav', aac:'audio/aac', flac:'audio/flac'
 };
 const kinds = ['Nachricht','Aufgabe','Geschenkhinweis','Gutschein','Rätsel'];
-const captions = ['Portal','Kaffeetasse','Waage','Badminton','Nordpol','Pommes','Zombie','Psychologie','Paar','Nikolausstiefel','Dönerspieße','Weihnachtsputz','Plätzchen','Berge','Strand','Käsefondue','Winterspaziergang','Süßigkeiten','Haustür','Burg','Wintertreffen','Hopfen','Flugreise','Weihnachtsbaum'];
+const captions = ['Portal','Kaffeetasse','Waage','Badminton','Nordpol','Pommes','Zombie','Psychologie','Paar','Bundeswehr','Dönerspieße','Weihnachtsputz','Plätzchen','Berge','Strand','Käsefondue','Winterspaziergang','Süßigkeiten','Haustür','Burg','Wintertreffen','Hopfen','Flugreise','Weihnachtsbaum'];
 const isDoenerDoor = d => d.slot === 11 && d.day === 8;
 const bucket = 'rq-advent26';
 const decemberDays = Array.from({length: 24}, (_, i) => i + 1);
@@ -134,6 +134,30 @@ export class AdventCalendar {
     const editor = this.state.editor;
     const unlocked = d.solved || d.opened;
     try {
+      if (!editor && d.slot === 10 && d.day === 11) {
+        this.heading('Hauptmann Haschenz, melden Sie sich beim Kundenservice', this.root).focus();
+        const chat = element('a', 'Zum Kundenservice', 'btn-back');
+        chat.href = '#kundendienst';
+        if (!d.opened) chat.onclick = event => {
+          event.preventDefault();
+          chat.remove();
+          const card = element('article', undefined, 'ad-box');
+          card.append(element('h3','Personalakte · Hauptmann Haschenz'),
+            element('p','Letzte dienstliche Unterschrift'),element('strong','In Liebe, dein Uwe'));
+          const report = button('Fehlzuordnung melden',async () => {
+            report.disabled = true;
+            try {
+              await this.api.rpc('rq_appell',{aktion:'melden'});
+              if (ticket === this.serial) location.hash = 'kundendienst';
+            } catch (error) {
+              if (ticket === this.serial) { this.issue(error,card); report.disabled=false; }
+            }
+          });
+          card.append(report); this.root.append(card); report.focus();
+        };
+        this.root.append(chat);
+        return;
+      }
       if (!editor && d.slot === 15 && d.day === 10) {
         const post = await this.api.rpc('rq_rosenpost', {aktion:'tuer'});
         if (ticket !== this.serial) return;

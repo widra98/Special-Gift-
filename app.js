@@ -1,8 +1,9 @@
-import { ElfDesk } from './elfenschule.js?v=20261210-rose';
+import { FotoDuell } from './fotoduell.js?v=20261211';
+import { ElfDesk } from './elfenschule.js?v=20261211';
 import { LegalOffice } from './rechtsabteilung.js?v=20261209-schule';
 import {countryCodes, countryName, countryFlag, drawSweetsMap} from './sweets-map.js?v=20261204';
 import { PubQuiz } from './pubquiz.js?v=20261205';
-import { AdventCalendar } from './advent.js?v=20261210-rose';
+import { AdventCalendar } from './advent.js?v=20261211';
 import { Features } from './features.js?v=20261017-albums';
 import { MoodsPanel } from './moods.js?v=20261016-moods';
 import { TogetherPanel } from './together.js?v=20261016-together';
@@ -14,6 +15,7 @@ import { BirthdayVideos } from './birthday-videos.js?v=20261017-v3';
 const api = new QuizApi(config);new BirthdayVideos(api);
 //const notes = new NotesPanel(api, config.supabaseUrl);
 const notes = new NotesPanel(api, config.supabaseUrl);
+const duell = new FotoDuell(api, () => refresh().catch(displayError));
 const elfDesk = new ElfDesk(api, () => refresh().catch(displayError));
 const legal = new LegalOffice(api);
 const advent = new AdventCalendar(api, async day => {
@@ -34,7 +36,7 @@ const el = (tag, className, text) => {
   if (text !== undefined) node.textContent = text;
   return node;
 };
-const views = ['menu', 'quiz', 'create', 'notes', 'wishes', 'mystery', 'gallery', 'rewards', 'match', 'moods', 'journal', 'mantra', 'care', 'advent', 'movies', 'delivery', 'cleaning', 'sweets', 'pubquiz', 'rechtsabteilung', 'kundendienst', 'elfenweiterbildung'];
+const views = ['menu', 'quiz', 'create', 'notes', 'wishes', 'mystery', 'gallery', 'rewards', 'match', 'moods', 'journal', 'mantra', 'care', 'advent', 'movies', 'delivery', 'cleaning', 'sweets', 'pubquiz', 'rechtsabteilung', 'kundendienst', 'elfenweiterbildung','fotoduell'];
 let rewards = [];
 let state = null;
 let answer = null;
@@ -96,10 +98,12 @@ function showRoute(scroll = false) {
   if (sweetsUnlocked && currentView() === 'sweets') void loadSweets();
   pubquiz.route(currentView(), state);
   void legal.route(currentView(), state?.me);
+  duell.route(currentView(),state?.me);
   void elfDesk.route(currentView(), state?.me);
   if (scroll) window.scrollTo(0, 0);
 }
 function showLogin() {
+  duell.route(null,null);
   elfDesk.reset(); legal.reset(); advent.reset(); pubquiz.reset(); notes.reset(); features.reset(); moods.reset(); together.reset();
   state = null; answer = null; shownQuestion = null; draft = null; pendingReward = null; restoredFor = null;
   creating = false; redeeming = false; loadingMovies = false;

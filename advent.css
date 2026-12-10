@@ -68,3 +68,7 @@
 .rose-notice {align-self:center;text-align:center;color:#e2d5dd;font-size:.9rem}
 .rose-typing {font-size:.9rem;font-style:italic;color:#f3d8ad}
 .rose-tail {scroll-margin-bottom:5rem}
+.duell-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.8rem;margin:1rem 0}
+.duell-card{margin:.65rem 0;padding:.85rem;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.duell-card img{display:block;width:100%;max-height:42vh;object-fit:contain;margin:.5rem auto;border-radius:8px}
+.duell-card h3{margin:0}.duell-result{color:var(--warm);font-weight:bold}.duell-error{color:#ffb6ba}
