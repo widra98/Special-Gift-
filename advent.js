@@ -185,6 +185,11 @@ export class AdventCalendar {
         }, Math.max(100, Number(record.retry_after_ms) + 80));
         return;
       }
+      if (d.day === 10 && d.slot === 15 && record.empty && !record.solved) {
+        this.heading('10. Dezember', box).focus();
+        box.append(element('p', 'Irgendwas ist heute im Busch...', 'ad-body'));
+        return;
+      }
       this.heading(`Rätsel für den ${d.day}. Dezember`, box).focus();
       if (record.solved) {
         await this.board('Das Bild ist frei. Tippe auf das Türchen für deine Überraschung.', d.day);

@@ -58,3 +58,9 @@
 .elf-class-feed p,.elf-log p {white-space:pre-wrap;overflow-wrap:anywhere}
 .elf-reactions {display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.7rem}
 .elf-reactions button[aria-pressed=true] {outline:2px solid currentColor}
+
+.elf-welcome { width:min(28rem, calc(100% - 2rem)); max-height:85dvh; overflow:auto; box-sizing:border-box; padding:1.35rem; border:1px solid var(--border); border-radius:20px; background:var(--card); color:var(--text); }
+.elf-welcome::backdrop { background:rgba(0,0,0,.72); }
+.elf-welcome h2 { margin-top:0; }
+.elf-welcome p { line-height:1.5; }
+.elf-welcome [role="status"]:empty { display:none; }

@@ -36,6 +36,8 @@ export class ElfDesk {
   }
   leave() {
     this.serial++;
+    this.welcome?.dialog?.remove();
+    this.welcome = null;
     this.stopAudio();
     this.key = '';
     this.pending = null;
@@ -99,10 +101,51 @@ export class ElfDesk {
     } catch (e) { if (token === this.serial) this.message(e.message); }
     finally { if (token === this.serial) this.busy = false; }
   }
+  async checkWelcome() {
+    if (this.welcome) return;
+    const state = {};
+    this.welcome = state;
+    try {
+      const pending = await this.api.rpc('rq_elf9_willkommen', {});
+      if (this.welcome !== state || !pending) return;
+      const dialog = el('dialog', '', 'elf-welcome');
+      state.dialog = dialog;
+      const title = el('h2', 'Willkommen zur Elfenweiterbildung, Herr Haschenz!');
+      title.id = 'elfWelcomeTitle';
+      dialog.setAttribute('aria-labelledby', title.id);
+      const status = el('p');
+      status.setAttribute('role','status');
+      const dismiss = async () => {
+        if (ok.disabled) return;
+        ok.disabled = true;
+        try {
+          await this.api.rpc('rq_elf9_willkommen', {gelesen:true});
+          if (this.welcome !== state) return;
+          dialog.close();
+          dialog.remove();
+        } catch {
+          status.textContent = 'Das Schließen konnte nicht gespeichert werden. Versuche es bitte noch einmal.';
+          ok.disabled = false;
+        }
+      };
+      const ok = button('Verstanden', dismiss, 'primary');
+      dialog.oncancel = event => { event.preventDefault(); void dismiss(); };
+      dialog.append(title,
+        el('p','👍 heißt „Gefällt mir“, 👎 heißt „Gefällt mir nicht“ und mit 💬 sagst du: „Darüber möchte ich reden.“'),
+        el('p','Für jeden Beitrag, auf den du reagierst, bekommst du einen Punkt. Auch Widerspruch wird hier bezahlt. 😉 Du kannst deine Meinung später ändern.'),
+        el('p','Je 10 Weiterbildungspunkte kannst du gegen einen Prämienpunkt tauschen oder für später sammeln. Vielleicht gibt es hier bald noch eine Überraschung 👀 und natürlich wollen wir Trickser nicht belohnen, deshalb gibt es hin und wieder eine kleine Leistungskontrolle! Juhuuuuu'),
+        status, ok);
+      document.body.append(dialog);
+      dialog.showModal();
+    } catch {
+      if (this.welcome === state) this.welcome = null;
+    }
+  }
   draw(data) {
     $('elfServiceTile').hidden = data.service === 'zu';
     $('elfSchoolTile').hidden = !this.editor && !data.schule;
     if (!panels[this.view]) return;
+    if (this.view === 'feed' && data.schule && !this.editor) void this.checkWelcome();
     const key = JSON.stringify(data);
     if (key === this.key) return;
     this.key = key;
