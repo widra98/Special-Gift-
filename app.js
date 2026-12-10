@@ -1,8 +1,8 @@
-import { ElfDesk } from './elfenschule.js?v=20261210';
+import { ElfDesk } from './elfenschule.js?v=20261210-rose';
 import { LegalOffice } from './rechtsabteilung.js?v=20261209-schule';
 import {countryCodes, countryName, countryFlag, drawSweetsMap} from './sweets-map.js?v=20261204';
 import { PubQuiz } from './pubquiz.js?v=20261205';
-import { AdventCalendar } from './advent.js?v=20261210';
+import { AdventCalendar } from './advent.js?v=20261210-rose';
 import { Features } from './features.js?v=20261017-albums';
 import { MoodsPanel } from './moods.js?v=20261016-moods';
 import { TogetherPanel } from './together.js?v=20261016-together';

@@ -134,6 +134,21 @@ export class AdventCalendar {
     const editor = this.state.editor;
     const unlocked = d.solved || d.opened;
     try {
+      if (!editor && d.slot === 15 && d.day === 10) {
+        const post = await this.api.rpc('rq_rosenpost', {aktion:'tuer'});
+        if (ticket !== this.serial) return;
+        this.heading('10. Dezember', this.root).focus();
+        this.root.append(element('p', post.bereit ? 'Mal wieder Post von den Elfen!' : '16 Uhr soll es wohl Infos geben?', 'ad-body'));
+        if (post.bereit) {
+          const link = element('a', 'Kundenservice öffnen', 'btn-back');
+          link.href = '#kundendienst';
+          this.root.append(link);
+        } else if (post.wartezeit > 0) {
+          this.waitingDoor = d;
+          this.timer = setTimeout(() => { if (ticket === this.serial) void this.door(d); }, post.wartezeit + 30);
+        }
+        return;
+      }
       if (d.slot === 8 && d.day === 9) {
         if (!editor) await this.api.rpc('rq_elf9', {aktion:'oeffnen',daten:{op:crypto.randomUUID()}});
         if (ticket !== this.serial) return;
@@ -183,11 +198,6 @@ export class AdventCalendar {
         this.timer = setTimeout(() => {
           if (ticket === this.serial) void this.door(d);
         }, Math.max(100, Number(record.retry_after_ms) + 80));
-        return;
-      }
-      if (d.day === 10 && d.slot === 15 && record.empty && !record.solved) {
-        this.heading('10. Dezember', box).focus();
-        box.append(element('p', 'Irgendwas ist heute im Busch...', 'ad-body'));
         return;
       }
       this.heading(`Rätsel für den ${d.day}. Dezember`, box).focus();
