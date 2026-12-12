@@ -1,4 +1,4 @@
-import { Dimensionsfunk } from './dimensionsfunk.js?v=20261212b';
+import { Dimensionsfunk } from './dimensionsfunk.js?v=20261212c';
 import { FotoDuell } from './fotoduell.js?v=20261211';
 import { ElfDesk } from './elfenschule.js?v=20261211';
 import { LegalOffice } from './rechtsabteilung.js?v=20261209-schule';
