@@ -72,3 +72,11 @@
 .duell-card{margin:.65rem 0;padding:.85rem;border:1px solid var(--border);border-radius:14px;background:var(--card)}
 .duell-card img{display:block;width:100%;max-height:42vh;object-fit:contain;margin:.5rem auto;border-radius:8px}
 .duell-card h3{margin:0}.duell-result{color:var(--warm);font-weight:bold}.duell-error{color:#ffb6ba}
+.funk-owner,.funk-radio{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1rem;margin:.75rem 0}
+.funk-owner{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.funk-owner p{flex-basis:100%;margin:0}
+.funk-log{height:auto;max-height:46dvh;overflow:auto;overscroll-behavior:contain;padding:.6rem 0}
+.funk-radio{background:#192726;color:#edfff8;border-color:#487166}.funk-radio output{margin-left:1rem;font-variant-numeric:tabular-nums;color:#a8f4c8}
+.funk-radio input[type=range]{width:100%;min-height:44px;accent-color:#7ee5a8}.funk-signal{min-height:4rem;padding:.7rem 0}
+.funk-notes{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}.funk-notes i{display:inline-block;margin:.15rem;padding:.2rem .4rem;border:1px solid #6b9785;border-radius:6px}
+.funk-knob{position:relative;width:5rem;height:5rem;margin:.5rem auto 1rem;touch-action:none;border-radius:50%;border:4px solid #41675b;background:radial-gradient(circle at 35% 35%,#577769,#233a32 70%);box-shadow:0 3px 8px #0006;cursor:grab}
+.funk-knob::after{content:"";position:absolute;inset:8% 47% 50%;background:#c9f9da;border-radius:3px;transform-origin:50% 100%;transform:rotate(var(--winkel,-135deg))}

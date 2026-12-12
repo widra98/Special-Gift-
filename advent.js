@@ -134,6 +134,29 @@ export class AdventCalendar {
     const editor = this.state.editor;
     const unlocked = d.solved || d.opened;
     try {
+      if (d.slot === 1 && d.day === 12) {
+        const openRadio = async probe => {
+          await this.api.rpc('rq_dimensionsfunk',{aktion:'oeffnen',daten:{probe}});
+          if (ticket === this.serial) location.hash = probe ? 'funkprobe' : 'dimensionsfunk';
+        };
+        if (!editor) { await openRadio(false); return; }
+        this.heading('Dimensionsfunk', this.root).focus();
+        const test = button('Privaten Probelauf öffnen', async () => {
+          test.disabled = true;
+          try { await openRadio(true); }
+          catch (error) { if (ticket === this.serial) { this.issue(error); test.disabled=false; } }
+        });
+        const live = element('a','Richards Spielstand ansehen','btn-back');
+        live.href='#dimensionsfunk';
+        this.root.append(test,live);
+        const edit = button('Türchen bearbeiten',async () => {
+          try {
+            const record = await this.rpc('edit',{slot:d.slot,day:d.day});
+            if (ticket===this.serial) { this.root.replaceChildren(back); this.edit(record,ticket); }
+          } catch(error) { if(ticket===this.serial)this.issue(error); }
+        });
+        this.root.append(edit); return;
+      }
       if (!editor && d.slot === 10 && d.day === 11) {
         this.heading('Hauptmann Haschenz, melden Sie sich beim Kundenservice', this.root).focus();
         const chat = element('a', 'Zum Kundenservice', 'btn-back');

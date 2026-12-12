@@ -10,12 +10,12 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Für uns · Richards App</title>
   <link rel="stylesheet" href="./styles.css?v=20261016-together">
-  <link rel="stylesheet" href="./advent.css?v=20261211">
+  <link rel="stylesheet" href="./advent.css?v=20261212">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./pubquiz.css?v=20261205">
-  <script type="module" src="./app.js?v=20261211"></script>
+  <script type="module" src="./app.js?v=20261212"></script>
 </head>
 <body>
   <header>
@@ -126,9 +126,17 @@
         <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1>Fotoduell</h1>
         <div id="duellPanel"></div>
       </section>
+      <section id="view-dimensionsfunk" class="view" hidden>
+        <a class="btn-back" href="#advent">‹ Zum Kalender</a><h1>Kundenservice · Dimensionsfunk</h1>
+        <div id="funkLive"></div>
+      </section>
+      <section id="view-funkprobe" class="view" hidden>
+        <a class="btn-back" href="#advent">‹ Zum Kalender</a><h1>Kundenservice · Dimensionsfunk</h1>
+        <div id="funkProbe"></div>
+      </section>
       <section id="view-kundendienst" class="view" hidden>
         <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1>Kundenservice</h1>
-        <p>Kira, Uwe und Trudchen</p><div id="elfService"></div>
+        <p>Kira, Uwe und Trudchen</p><a class="btn-back" id="funkThread" href="#dimensionsfunk" hidden>Zum Dimensionsfunk</a><div id="elfService"></div>
       </section>
       <section id="view-elfenweiterbildung" class="view" hidden>
         <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1>Elfenweiterbildung</h1>
