@@ -9,33 +9,46 @@ function button(label,act) {
   e.type='button'; e.onclick=act; return e;
 }
 const stations=[
-  {freq:84, uwe:'Uwe hier. Wer ist denn die reizende Stimme am anderen Ende?', flowers:'Ja. Vierzehn rote Rosen. Für jede Woche, die ich an ihn gedacht habe, eine.', ending:'… porentief reine Fliesen.', call:'Trudchen hier. Ja, Sie sind richtig. Also, falls Sie mich anrufen wollten.'},
-  {freq:94, uwe:'Uwe. Wenn das wieder wegen gestern ist, möchte ich vorab wissen, wer mithört.', flowers:'Bedanken? Hat er das so gesagt? Trudchen, schreib das bitte auf. Mit Datum. Bevor die Rechtsabteilung wieder was anderes behauptet.', ending:'… das alleinige Sorgerecht für beide Hamster.', call:'Hier Uwe. Das Gerät hat genau einen Knopf. Wenn ich den loslasse, hören Sie mich dann noch?'},
-  {freq:103, uwe:'Uwe am Apparat. Mit welchem Uwe darf ich Sie verbinden?', flowers:'Einen Moment, ich verbinde Sie mit Uwe. *Knacks.* Uwe hier, worum geht’s?', ending:'… dass ich mich bei Trudchen entschuldige.', call:'Rechtsabteilung. Unsere Wartemusik hat heute Urlaub. Summen Sie bitte selbst.'}
+  {freq:84, tones:[392,294,523], ending:'… porentief reine Fliesen.',contact:'Trudchen'},
+  {freq:94, tones:[294,523,392], ending:'… das alleinige Sorgerecht für beide Hamster.',contact:'Uwe'},
+  {freq:103, tones:[523,392,294], ending:'… dass ich mich bei Trudchen entschuldige.',contact:'Rechtsabteilung'}
 ];
 const games={
-  sender:{title:'Drei Uwes, eine Blumenkarte', hint:'Stell einen Sender ein und frag nach der Blumenkarte. Welchen Uwe kennst du wieder?', send:'Den hol ich zurück'},
-  echo:{title:'Was verspricht Uwe?', hint:'Der Anfang ist auf Band. Dreh am Rad, probier die drei Satzenden aus und funk den passenden Satz an Trudchen.', send:'Satz an Trudchen funken'},
-  portal:{title:'Richard übernimmt den Funk', hint:'Trudchens Nachricht soll unseren Uwe erreichen. Dreh zum passenden Empfänger und drück auf Senden.', message:'Bleiben Sie, wo Sie sind. Wir holen Sie da raus.', send:'Nachricht senden'},
-  knopf:{title:'Noch ein Funkspruch von Rick', hint:'Funk selbst an Uwe oder lass Trudchen oder die Rechtsabteilung Ricks Warnung übermitteln. Du entscheidest.', message:'Finger weg vom grünen Knopf!', send:'Warnung senden'}
+  sender:{title:'Wo funkt Uwe?', hint:'Hör dir Uwes Signal an. Dreh dann am Rad und hör in die Sender rein. Welcher spielt dieselben drei Töne?'},
+  echo:{title:'Uwes gerissenes Tonband', hint:'Drei Enden sind auf dem Band gelandet. Welches Versprechen wollte Uwe Trudchen geben?'},
+  portal:{title:'Portal zu Uwe', hint:'Uwes Signal steht. Öffne das Portal und schick ihm Trudchens Nachricht.'},
+  knopf:{title:'Ricks letzter Funkspruch', hint:'„Finger weg vom grünen Knopf!“ Wer soll die Warnung übermitteln?'}
 };
 const tapedStart='Herr Haschenz, wenn Sie mich hier rausholen, verspreche ich Ihnen';
-const flowerQuestion='Herr Haschenz möchte sich bei dem Mann bedanken, der ihm die Blumen geschickt hat. Sind Sie das?';
-const berlinTime=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit'});
-
-function listenButton(text) {
-  const synth=window.speechSynthesis;
-  if(!synth || !window.SpeechSynthesisUtterance)return null;
-  return button('Vorlesen',()=>{
-    synth.cancel();
-    const line=new SpeechSynthesisUtterance(text);
-    line.lang='de-DE';synth.speak(line);
-  });
+class FunkAudio {
+  async play(tones) {
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!this.ctx || this.ctx.state==='closed')this.ctx=new Audio();
+    await this.ctx.resume();
+    this.stop();
+    this.sources=[];
+    tones.forEach((hz,i)=>{
+      const start=this.ctx.currentTime+.04+i*.40;
+      const tone=this.ctx.createOscillator(),gain=this.ctx.createGain();
+      tone.frequency.value=hz;
+      gain.gain.setValueAtTime(.001,start);
+      gain.gain.exponentialRampToValueAtTime(.14,start+.03);
+      gain.gain.exponentialRampToValueAtTime(.001,start+.31);
+      tone.connect(gain);gain.connect(this.ctx.destination);
+      tone.onended=()=>{tone.disconnect();gain.disconnect();};
+      tone.start(start);tone.stop(start+.32);this.sources.push(tone);
+    });
+  }
+  stop(){
+    for(const tone of this.sources||[]){try{tone.stop();}catch{}}
+    this.sources=[];
+  }
 }
+const berlinTime=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit'});
 
 export class Dimensionsfunk {
   constructor(api) {
-    this.api=api;
+    this.api=api;this.audio=new FunkAudio();
     this.serial=0;this.queue=Promise.resolve();
     this.thread=document.getElementById('funkThread');
     setInterval(()=>{if(!document.hidden)void this.read();},3500);
@@ -47,7 +60,7 @@ export class Dimensionsfunk {
   route(name,user) {
     const view=['dimensionsfunk','funkprobe','kundendienst'].includes(name)&&user ? name : null;
     if(this.view===view && this.user?.id===user?.id)return;
-    this.serial++;this.revision=0;this.pending=0;this.loading=false;
+    this.audio.stop();this.serial++;this.revision=0;this.pending=0;this.loading=false;
     clearTimeout(this.timer);this.timer=null;this.thread.hidden=true;
     this.deviceDialog?.remove();this.deviceDialog=null;
     this.root?.replaceChildren();this.root=null;this.data=null;this.key='';this.errorText='';
@@ -120,7 +133,7 @@ export class Dimensionsfunk {
     const follow=!prev||prev.scrollHeight-prev.scrollTop-prev.clientHeight<45;
     const pos=prev?.scrollTop||0;
     const reopenDevice=!sameStep || Boolean(this.deviceDialog?.open);
-    this.deviceDialog?.remove();this.deviceDialog=null;
+    this.audio.stop();this.deviceDialog?.remove();this.deviceDialog=null;
     this.root.replaceChildren();this.dial=null;
     if(this.owner) this.ownerPanel(d);
     if(d.stand===0){
@@ -138,7 +151,7 @@ export class Dimensionsfunk {
     if(d.tippt)this.root.append(make('p',d.tippt+' tippt …','rose-typing'));
     if(d.warte && Number.isFinite(Date.parse(d.warte))){
       const time=berlinTime.format(new Date(Math.ceil(Date.parse(d.warte)/60000)*60000));
-      const task={10:'Die drei Uwes',11:'Uwes unterbrochener Funkspruch',22:'Richards Sendestation'}[d.stand];
+      const task={10:'Uwes Funksignal',11:'Uwes unterbrochener Funkspruch',22:'Richards Sendestation'}[d.stand];
       this.root.append(make('p',task+' · Empfang ab '+time+' Uhr (Berliner Zeit).','funk-wait'));
     }
     if(d.warte==='still')this.root.append(make('p','Funkstille.','rose-typing'));
@@ -157,7 +170,9 @@ export class Dimensionsfunk {
   device(d,autoOpen) {
     const dialog=make('dialog',null,'funk-device');
     this.deviceDialog=dialog;
-    dialog.setAttribute('aria-label','Funkgerät');
+    const gameTitle=games[d.aktion].title;
+    dialog.setAttribute('aria-label',d.aktion==='sender'?'Funkgerät':gameTitle);
+    dialog.addEventListener('close',()=>this.audio.stop());
     const open=()=>{
       if(dialog.open)return;
       if(typeof dialog.showModal==='function')dialog.showModal();
@@ -168,7 +183,7 @@ export class Dimensionsfunk {
       if(typeof dialog.close==='function')dialog.close();
       else dialog.removeAttribute('open');
     });
-    const launcher=button('Funkgerät öffnen',open);
+    const launcher=button(d.aktion==='sender'?'Funkgerät öffnen':gameTitle,open);
     launcher.className='primary funk-launcher';
     this.root.prepend(launcher);
     dialog.append(close);
@@ -201,8 +216,37 @@ export class Dimensionsfunk {
     const game=games[d.aktion];
     const panel=make('section',null,'funk-radio');box.append(panel);
     panel.append(make('h2',game.title),make('p',game.hint));
-    if(game.message)panel.append(make('blockquote',game.message));
-    if(d.aktion==='echo')panel.append(make('blockquote',tapedStart+' …'));
+    if(d.aktion==='echo'){
+      const preview=make('blockquote',tapedStart+' …');
+      const choices=make('div',null,'funk-choices');
+      let selected=null;
+      const send=button('Satz an Trudchen schicken',()=>this.send('echo',{frequenz:selected.freq}));
+      send.disabled=true;
+      for(const station of stations){
+        const choice=button(station.ending,()=>{
+          selected=station;this.message('');
+          preview.textContent=tapedStart+' '+station.ending.slice(2);
+          for(const el of choices.children)el.setAttribute('aria-pressed',String(el===choice));
+          send.disabled=false;
+        });
+        choice.disabled=!this.actor;choice.setAttribute('aria-pressed','false');choices.append(choice);
+      }
+      panel.append(preview,choices,send);return;
+    }
+    if(d.aktion==='portal'){
+      panel.append(make('blockquote','„Bleiben Sie, wo Sie sind. Wir holen Sie da raus.“'));
+      const open=button('Portal verbinden und Uwe anfunken',()=>this.send('portal',{frequenz:94,richtung:'zurueck'}));
+      open.disabled=!this.actor;panel.append(open);return;
+    }
+    if(d.aktion==='knopf'){
+      for(const station of stations){
+        const send=button('Über '+station.contact+' funken',()=>this.send('knopf',{frequenz:station.freq}));
+        send.disabled=!this.actor;panel.append(send);
+      }
+      return;
+    }
+    const play=tones=>this.audio.play(tones).catch(()=>this.message('Die Tonwiedergabe konnte nicht starten. Tippe erneut auf Anhören und prüfe die Medienlautstärke.'));
+    panel.append(button('Uwes Signal anhören',()=>play(stations[1].tones)));
     const label=make('label','Frequenz'),out=make('output'), dial=document.createElement('input');
     this.dial=dial;dial.type='range';dial.min=80;dial.max=110;dial.step=1;dial.value=d.frequenz;dial.disabled=!this.actor;
     const knob=make('div',null,'funk-knob');
@@ -230,7 +274,7 @@ export class Dimensionsfunk {
     }
     panel.insertBefore(presets,signal);
     signal.setAttribute('aria-live','polite');
-    const save=button(game.send,()=>this.send(d.aktion,{frequenz:Number(dial.value)}));
+    const save=button('Diesen Sender verbinden',()=>this.send(d.aktion,{frequenz:Number(dial.value)}));
     panel.append(save);
     dial.oninput=()=>{
       const f=Number(dial.value);
@@ -241,20 +285,7 @@ export class Dimensionsfunk {
       [...presets.children].forEach((el,i)=>el.setAttribute('aria-pressed',String(stations[i]===station)));
       save.disabled=!this.actor || !station;
       if(!station){signal.textContent='Rauschen … Dreh am Rad oder tippe auf eine der drei Frequenzen.';return;}
-      if(d.aktion==='sender'){
-        signal.append(make('p',station.uwe));
-        const ask=button('Nach der Blumenkarte fragen',()=>{
-          signal.replaceChildren(make('p',flowerQuestion),make('p',station.flowers));
-          const listen=listenButton(station.flowers);if(listen)signal.append(listen);
-        });
-        ask.disabled=!this.actor;signal.append(ask);
-      }else if(d.aktion==='echo'){
-        const phrase=tapedStart+' '+station.ending.replace('… ','');
-        signal.append(make('p',phrase,'funk-sentence'));
-        const listen=listenButton(phrase);if(listen)signal.append(listen);
-      }else{
-        signal.append(make('p',station.call));
-      }
+      signal.append(button('Sender anhören',()=>play(station.tones)));
     };
     dial.onchange=()=>this.send('drehen',{frequenz:Number(dial.value)});
     dial.oninput();

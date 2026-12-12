@@ -87,3 +87,5 @@
 .funk-device [role=alert]:empty{display:none}
 .funk-presets{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.5rem}.funk-presets button{min-height:44px;font-variant-numeric:tabular-nums}.funk-presets button[aria-pressed=true]{background:#b4edc8;color:#173c2b;border-color:#94dcb5}
 .funk-radio blockquote,.funk-sentence{margin:.65rem 0;padding:.6rem .8rem;border-left:3px solid #91d4ad}.funk-wait{padding:.75rem 1rem;border:1px solid var(--border);border-radius:12px}
+
+.funk-choices{display:grid;gap:.45rem;margin:.75rem 0}.funk-choices [aria-pressed=true]{background:#b4edc8;color:#173c2b}
