@@ -80,3 +80,8 @@
 .funk-notes{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}.funk-notes i{display:inline-block;margin:.15rem;padding:.2rem .4rem;border:1px solid #6b9785;border-radius:6px}
 .funk-knob{position:relative;width:5rem;height:5rem;margin:.5rem auto 1rem;touch-action:none;border-radius:50%;border:4px solid #41675b;background:radial-gradient(circle at 35% 35%,#577769,#233a32 70%);box-shadow:0 3px 8px #0006;cursor:grab}
 .funk-knob::after{content:"";position:absolute;inset:8% 47% 50%;background:#c9f9da;border-radius:3px;transform-origin:50% 100%;transform:rotate(var(--winkel,-135deg))}
+
+.funk-device{width:min(30rem,calc(100% - 1.5rem));max-height:85dvh;overflow:auto;box-sizing:border-box;padding:.9rem;border:1px solid #487166;border-radius:16px;background:var(--card);color:var(--text)}
+.funk-device::backdrop{background:rgba(0,0,0,.76)}
+.funk-device .funk-radio{margin-bottom:0}.funk-launcher{width:100%;margin-bottom:.75rem}
+.funk-device [role=alert]:empty{display:none}

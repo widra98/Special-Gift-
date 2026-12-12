@@ -55,6 +55,7 @@ export class Dimensionsfunk {
     if(this.view===view && this.user?.id===user?.id)return;
     this.serial++;this.revision=0;this.pending=0;this.loading=false;
     clearTimeout(this.timer);this.timer=null;this.thread.hidden=true;
+    this.deviceDialog?.remove();this.deviceDialog=null;
     this.root?.replaceChildren();this.root=null;this.data=null;this.key='';this.errorText='';
     this.view=view;this.user=user;this.preview=view==='funkprobe';this.owner=user?.person==='kira';
     this.actor=this.owner ? this.preview : view==='dimensionsfunk';
@@ -81,8 +82,9 @@ export class Dimensionsfunk {
   message(text) {
     this.errorText=text;
     if(!this.root)return;
-    let item=this.root.querySelector('[role=alert]');
-    if(!item){item=make('p');item.setAttribute('role','alert');this.root.append(item);}
+    const target=this.deviceDialog?.open ? this.deviceDialog : this.root;
+    let item=target.querySelector(':scope > [role=alert]');
+    if(!item){item=make('p');item.setAttribute('role','alert');target.append(item);}
     item.textContent=text;
   }
   send(action,extra={}) {
@@ -123,6 +125,8 @@ export class Dimensionsfunk {
     const prev=this.root.querySelector('.funk-log');
     const follow=!prev||prev.scrollHeight-prev.scrollTop-prev.clientHeight<45;
     const pos=prev?.scrollTop||0;
+    const reopenDevice=!sameStep || Boolean(this.deviceDialog?.open);
+    this.deviceDialog?.remove();this.deviceDialog=null;
     this.root.replaceChildren();this.dial=null;
     if(this.owner) this.ownerPanel(d);
     if(d.stand===0){
@@ -142,14 +146,40 @@ export class Dimensionsfunk {
     if(d.warte==='abend')this.root.append(make('p','Das Portal lädt. Ab 18 Uhr ist die Verbindung stabil.'));
     if(d.warte==='still')this.root.append(make('p','Funkstille.','rose-typing'));
     const controls=make('div',null,'funk-controls');this.root.append(controls);
-    if(d.aktion==='sender'||d.aktion==='echo')this.radio(controls,d);
-    else if(d.aktion==='portal')this.bridge(controls);
+    if(['sender','echo','portal'].includes(d.aktion)){
+      if(this.actor)this.device(d,reopenDevice);
+      else if(d.aktion==='portal')this.bridge(controls);
+      else this.radio(controls,d);
+    }
     else if(['anrufen','sofa'].includes(d.aktion)) {
       const b=button(d.aktion==='anrufen'?'Zurückrufen':'Uwe aufs Sofa setzen',()=>this.send(d.aktion));
       b.disabled=!this.actor;controls.append(b);
     }
     if(this.errorText)this.message(this.errorText);
     this.schedule();
+  }
+  device(d,autoOpen) {
+    const portal=d.aktion==='portal';
+    const dialog=make('dialog',null,'funk-device');
+    this.deviceDialog=dialog;
+    dialog.setAttribute('aria-label',portal?'Portal verbinden':'Funkgerät');
+    const open=()=>{
+      if(dialog.open)return;
+      if(typeof dialog.showModal==='function')dialog.showModal();
+      else dialog.setAttribute('open','');
+      dialog.scrollTop=0;
+    };
+    const close=button('Zurück zum Funkprotokoll',()=>{
+      if(typeof dialog.close==='function')dialog.close();
+      else dialog.removeAttribute('open');
+    });
+    const launcher=button(portal?'Portal öffnen':'Funkgerät öffnen',open);
+    launcher.className='primary funk-launcher';
+    this.root.prepend(launcher);
+    dialog.append(close);
+    if(portal)this.bridge(dialog);else this.radio(dialog,d);
+    this.root.append(dialog);
+    if(autoOpen)open();
   }
   ownerPanel(d) {
     const box=make('section',null,'funk-owner');
