@@ -15,7 +15,7 @@
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./pubquiz.css?v=20261205">
-  <script type="module" src="./app.js?v=20261212d"></script>
+  <script type="module" src="./app.js?v=20261213"></script>
 </head>
 <body>
   <header>
@@ -52,6 +52,7 @@
         <div class="menu-grid">
           <a class="menu-card advent-menu" href="#advent"><span class="menu-icon" aria-hidden="true">✶</span><span><strong>Adventskalender</strong><span>24 Türchen für Richard · Dezember 2026</span></span></a>
           <a class="menu-card" href="#rechtsabteilung" id="legalTile" hidden><span class="menu-icon" aria-hidden="true">⚖️</span><span><strong>Rechtsabteilung Weihnachtsmann GmbH</strong></span></a>
+          <a class="menu-card" id="wohnTile" href="#wohnprojekte" hidden><span class="menu-icon" aria-hidden="true">🏠</span><strong>Wohnungsexposé</strong></a>
           <a class="menu-card" id="duellTile" href="#fotoduell" hidden><span class="menu-icon" aria-hidden="true">📸</span><strong>Fotoduell</strong></a>
           <a class="menu-card" id="elfServiceTile" href="#kundendienst" hidden><span class="menu-icon" aria-hidden="true">💬</span><strong>Kundenservice</strong></a>
           <a class="menu-card" id="elfSchoolTile" href="#elfenweiterbildung" hidden><span class="menu-icon" aria-hidden="true">📚</span><strong>Elfenweiterbildung</strong></a>
@@ -122,6 +123,12 @@
         <div id="legalChat" class="elf-post" aria-live="polite"></div>
         <div id="elfLaw"></div>
       </section>
+      <section id="view-wohnpost" class="view" hidden>
+        <a class="btn-back" href="#kundendienst">‹ Zum Kundenservice</a><h1>Kundenservice · Uwes Umzug</h1><div id="wohnChat"></div>
+      </section>
+      <section id="view-wohnprojekte" class="view" hidden>
+        <a class="btn-back" href="#menu">‹ Zum Menü</a><h1 id="wohnTitel">Wohnungsexposé</h1><div id="wohnInhalt"></div>
+      </section>
       <section id="view-fotoduell" class="view" hidden>
         <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1>Fotoduell</h1>
         <div id="duellPanel"></div>
@@ -136,7 +143,7 @@
       </section>
       <section id="view-kundendienst" class="view" hidden>
         <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1>Kundenservice</h1>
-        <p>Kira, Uwe und Trudchen</p><a class="btn-back" id="funkThread" href="#dimensionsfunk" hidden>Zum Dimensionsfunk</a><div id="elfService"></div>
+        <p>Kira, Uwe und Trudchen</p><a class="btn-back" id="funkThread" href="#dimensionsfunk" hidden>Zum Dimensionsfunk</a><a class="btn-back" id="wohnThread" href="#wohnpost" hidden>Uwes Umzug</a><div id="elfService"></div>
       </section>
       <section id="view-elfenweiterbildung" class="view" hidden>
         <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1>Elfenweiterbildung</h1>

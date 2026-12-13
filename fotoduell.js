@@ -45,7 +45,7 @@ export async function mountReference(holder,api) {
     image.replaceWith(button('Vorlage erneut laden',event=>{event.currentTarget.remove();void mountReference(holder,api);}));
   }
 }
-async function compactPhoto(file) {
+export async function compactPhoto(file) {
   if (!file) throw Error('Bitte wähle ein Foto.');
   const url=URL.createObjectURL(file), image=new Image();
   try {

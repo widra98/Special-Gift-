@@ -134,6 +134,18 @@ export class AdventCalendar {
     const editor = this.state.editor;
     const unlocked = d.solved || d.opened;
     try {
+      if (d.slot === 19 && d.day === 13 && !editor) {
+        await this.api.rpc('rq_wohn13',{aktion:'oeffnen'});
+        if(ticket!==this.serial)return;
+        this.heading('Weihnachtsmann GmbH · Wohnungsgesellschaft',this.root).focus();
+        const brief=element('article',undefined,'ad-box');
+        brief.append(element('h3','Ungeklärter Wohnungswechsel des Mieters Uwe'),
+          element('p','Sehr geehrter Herr Haschenz,'),
+          element('p','uns wurde gemeldet, dass sich unser Mieter Uwe seit gestern in Ihrer Wohnung in Leipzig aufhält. Bitte teilen Sie uns mit, ob Herr Uwe lediglich zu Gast ist oder dauerhaft bei Ihnen einzieht.'),
+          element('p','Im zweiten Fall wäre zu klären, was mit seiner bisherigen Wohnung am Nordpol geschieht. Herr Uwe selbst war für eine Rückfrage unter seiner Meldeadresse nicht anzutreffen.'));
+        const link=element('a','Sachverhalt im Kundenservice klären','btn-back');link.href='#wohnpost';
+        brief.append(link);this.root.append(brief);return;
+      }
       if (d.slot === 1 && d.day === 12) {
         const openRadio = async probe => {
           await this.api.rpc('rq_dimensionsfunk',{aktion:'oeffnen',daten:{probe}});
