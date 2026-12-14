@@ -1,0 +1,11 @@
+#backHaus .back-picture{width:100%;height:auto;display:block;border-radius:20px;box-shadow:0 12px 26px #0004}
+.back-paper{background:#f8eedb;color:#422e24;border:1px solid #e8d1ad;border-radius:18px;padding:1rem;margin-top:.7rem}
+.back-paper h2{color:#653629;font-family:Georgia,serif;font-size:1.55rem;margin:.25rem 0 .65rem}
+.back-paper small,.back-paper p,.back-paper summary,.back-paper label{color:#5d4435}
+.back-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}
+.back-options button{background:#f6e5c7;color:#4a3428;border:2px solid #ccb696;border-radius:12px;overflow:hidden;padding:0;line-height:1.1;margin:0}
+.back-options button[aria-pressed=true]{border-color:#386848;box-shadow:0 0 0 2px #386848}
+.back-options canvas{width:100%;display:block;background:#6c533e}
+.back-options span{display:grid;place-items:center;min-height:44px;font-size:.81rem;padding:.3rem;overflow-wrap:anywhere}
+.back-save{background:#703342;color:#fff4df;width:100%;border-radius:11px;margin-top:.8rem}
+.back-save:disabled{opacity:.55}
