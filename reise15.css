@@ -1,0 +1,15 @@
+.reise-box{background:#fff3dc;color:#283e40;border-radius:20px;padding:clamp(.65rem,3vw,1.3rem);margin:.7rem 0 1.5rem;border-top:5px solid #34776c}
+.reise-box h2,.reise-box h3{color:#284b48;font-family:Georgia,serif;margin:.4rem 0;font-weight:700}
+.reise-box p{color:#3a5251;margin:.5rem 0 .8rem}.reise-box button:focus-visible{outline:3px solid #ae4c27;outline-offset:2px}
+.reise-box .reise-command{background:#245951;color:white;border:0;border-radius:.75rem;font-weight:700;margin:.5rem .3rem .1rem 0;padding:.7rem 1rem}
+.reise-box .reise-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:12px 0}
+.reise-box .reise-card{width:100%;margin:0;padding:2px;min-height:74px;border-radius:8px;display:flex;flex-direction:column;justify-content:center;align-items:center;color:#fff4db;line-height:1.05;border:1px solid #376963;background:repeating-linear-gradient(45deg,#286356 0 7px,#2c695d 7px 8px);font:700 1.12rem Georgia,serif}
+.reise-box .reise-card:disabled{opacity:1;cursor:default}
+.reise-box .reise-card.face{background:#fffaf0;color:#3d4442;border-color:#c5ac8b}
+.reise-box .reise-card.claim{background:#ebebd7;border-color:#99a68a}
+.reise-card canvas{width:100%;height:auto}.reise-card small{font:600 .68rem/1.1 system-ui;overflow-wrap:anywhere}
+.reise-dialog p{padding:.55rem .75rem;margin:.5rem 0;border-left:3px solid #c28853;background:#f8e6cc}
+.reise-dialog strong{display:block;color:#4b4d3e}
+.reise-stats{display:grid;grid-template-columns:1fr auto;gap:.45rem}.reise-stats dd{margin:0;font-weight:bold}
+.reise-final-art{display:block;width:min(100%,360px);margin:auto;height:auto}
+@media(max-width:500px){.reise-box .reise-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.reise-box .reise-card{min-height:59px}.reise-card canvas{max-width:84px}}
