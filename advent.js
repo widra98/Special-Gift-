@@ -134,6 +134,11 @@ export class AdventCalendar {
     const editor = this.state.editor;
     const unlocked = d.solved || d.opened;
     try {
+      if (d.slot === 7 && d.day === 17 && !editor) {
+        await this.api.rpc('rq_notruf17',{aktion:'öffnen'});
+        if(ticket===this.serial)location.hash='notruf';
+        return;
+      }
       if (d.slot === 17 && d.day === 16 && !editor) {
         await this.api.rpc('rq_spaziergang',{aktion:'öffnen'});
         if(ticket===this.serial)location.hash='spaziergang';
