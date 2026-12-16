@@ -15,7 +15,7 @@
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./pubquiz.css?v=20261205">
-  <script type="module" src="./app.js?v=20261216entscheidung"></script>
+  <script type="module" src="./app.js?v=20261216gehen"></script>
   <link rel="stylesheet" href="./reise15.css?v=20261215">
   <link rel="stylesheet" href="./backstube.css?v=20261214">
   <style>
@@ -41,6 +41,12 @@
     .home-tiles .mood-home-image { flex: none; width: min(100%, 84px); }
     .home-tiles .mood-placeholder { min-height: 60px; font-size: 2rem; }
     .home-tiles .mantra-quote { margin: 8px 0; font-size: 1.05rem; }
+    .geh-motto{border-top:4px solid #8fc6a0;background:linear-gradient(135deg,#20342b,#20242a)}
+    .geh-motto h2{color:#d1f6d5;font:600 1.65rem/1.2 Georgia,serif}
+    .geh-motto strong,.geh-funde strong{display:block;overflow-wrap:anywhere}
+    .geh-funde{list-style:none;padding:0}.geh-funde li{background:var(--card);border-radius:14px;padding:12px 16px;margin:6px 0}
+    .geh-funde img{display:block;width:100%;height:auto;border-radius:12px;margin-top:8px}
+    #gehPanel .panel p+p{margin-top:.7rem}
   </style>
 </head>
 <body>
@@ -78,6 +84,7 @@
           <a id="mantraHome" class="mantra-home" href="#mantra"></a>
           <a class="menu-card advent-menu" href="#advent"><span class="menu-icon" aria-hidden="true">✶</span><span><strong>Adventskalender</strong><span>24 Türchen für Richard · Dezember 2026</span></span></a>
           <a class="menu-card" href="#rechtsabteilung" id="legalTile" hidden><span class="menu-icon" aria-hidden="true">⚖️</span><span><strong>Rechtsabteilung Weihnachtsmann GmbH</strong></span></a>
+          <a class="menu-card" id="gehTile" href="#spaziergang" hidden><span class="menu-icon" aria-hidden="true">👣</span><strong>Spaziergang</strong></a>
           <a class="menu-card" id="reiseTile" href="#reise" hidden><span class="menu-icon" aria-hidden="true">🧳</span><strong>Reisebüro Nordpol</strong></a>
           <a class="menu-card" id="backTile" href="#lebkuchen" hidden><span class="menu-icon" aria-hidden="true">🍪</span><strong>Unser Lebkuchenhaus</strong></a>
           <a class="menu-card" id="wohnTile" href="#wohnprojekte" hidden><span class="menu-icon" aria-hidden="true">🏠</span><strong>Wohnungsexposé</strong></a>
@@ -151,6 +158,7 @@
         <div id="legalChat" class="elf-post" aria-live="polite"></div>
         <div id="elfLaw"></div>
       </section>
+      <section id="view-spaziergang" class="view" hidden><a class="btn-back" href="#menu">‹ Zum Menü</a><h1>Spaziergang</h1><div id="gehPanel"></div></section>
       <section id="view-reise" class="view" hidden><a class="btn-back" href="#menu">‹ Zum Menü</a><h1>Reisebüro Nordpol</h1><div id="reiseSpiel"></div></section>
       <section id="view-backpost" class="view" hidden><a class="btn-back" href="#kundendienst">‹ Zum Kundenservice</a><h1>Weihnachtsbäckerei</h1><div id="backChat"></div></section>
       <section id="view-lebkuchen" class="view" hidden><a class="btn-back" href="#menu">‹ Zum Menü</a><h1>Unser Lebkuchenhaus</h1><div id="backHaus"></div></section>
@@ -293,7 +301,7 @@
       </section>
       <section id="view-pubquiz" class="view" hidden>
         <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1>Kneipenquiz 🍻</h1>
-        <p class="intro">200 Fragen, 10 zufällige pro Runde. Vier Antworten, eine richtige. Wer mehr weiß, gewinnt genau einen Prämienpunkt. Bei Gleichstand geht ihr beide leer aus.</p>
+        <p class="intro">400 Fragen, 10 zufällige pro Runde. Vier Antworten, eine richtige. Wer mehr weiß, gewinnt genau einen Prämienpunkt. Bei Gleichstand geht ihr beide leer aus.</p>
         <p id="pubquizLocked" class="panel empty">Das Kneipenquiz wartet hinter Türchen 5.</p>
         <div id="pubquizPanel" hidden></div>
         <p id="pubquizStatus" class="status" role="status" hidden></p>
