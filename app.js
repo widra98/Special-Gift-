@@ -1,4 +1,4 @@
-import { Reisebuero } from './reise15.js?v=20261215';
+import { Reisebuero } from './reise15.js?v=20261216entscheidung';
 import { Backstube } from './backstube.js?v=20261214';
 import { Wohnung } from './wohnung.js?v=20261213';
 import { Dimensionsfunk } from './dimensionsfunk.js?v=20261212d';
