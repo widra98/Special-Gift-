@@ -1,3 +1,4 @@
+import { Freundeskreis } from './freundeskreis.js?v=20261218';
 import { Notruf } from './notruf17.js?v=20261217';
 import { Spaziergang } from './spaziergang.js?v=20261216';
 import { Reisebuero } from './reise15.js?v=20261216entscheidung';
@@ -9,7 +10,7 @@ import { ElfDesk } from './elfenschule.js?v=20261211';
 import { LegalOffice } from './rechtsabteilung.js?v=20261209-schule';
 import {countryCodes, countryName, countryFlag, drawSweetsMap} from './sweets-map.js?v=20261204';
 import { PubQuiz } from './pubquiz.js?v=20261205';
-import { AdventCalendar } from './advent.js?v=20261217notruf';
+import { AdventCalendar } from './advent.js?v=20261218freunde';
 import { Features } from './features.js?v=20261017-albums';
 import { MoodsPanel } from './moods.js?v=20261016-moods';
 import { TogetherPanel } from './together.js?v=20261016-together';
@@ -21,6 +22,7 @@ import { BirthdayVideos } from './birthday-videos.js?v=20261017-v3';
 const api = new QuizApi(config);new BirthdayVideos(api);
 //const notes = new NotesPanel(api, config.supabaseUrl);
 const notes = new NotesPanel(api, config.supabaseUrl);
+const freunde=new Freundeskreis(api);
 const notruf=new Notruf(api);
 const gehen=new Spaziergang(api,()=>refresh());
 const reise=new Reisebuero(api);
@@ -48,7 +50,7 @@ const el = (tag, className, text) => {
   if (text !== undefined) node.textContent = text;
   return node;
 };
-const views = ['menu', 'quiz', 'create', 'notes', 'wishes', 'mystery', 'gallery', 'rewards', 'match', 'moods', 'journal', 'mantra', 'care', 'advent', 'movies', 'delivery', 'cleaning', 'sweets', 'pubquiz', 'rechtsabteilung', 'kundendienst', 'elfenweiterbildung','fotoduell','dimensionsfunk','funkprobe','wohnpost','wohnprojekte','backpost','lebkuchen','reise','spaziergang','notruf'];
+const views = ['menu', 'quiz', 'create', 'notes', 'wishes', 'mystery', 'gallery', 'rewards', 'match', 'moods', 'journal', 'mantra', 'care', 'advent', 'movies', 'delivery', 'cleaning', 'sweets', 'pubquiz', 'rechtsabteilung', 'kundendienst', 'elfenweiterbildung','fotoduell','dimensionsfunk','funkprobe','wohnpost','wohnprojekte','backpost','lebkuchen','reise','spaziergang','notruf','freundepost','freundeskreis'];
 let rewards = [];
 let state = null;
 let answer = null;
@@ -110,6 +112,7 @@ function showRoute(scroll = false) {
   if (sweetsUnlocked && currentView() === 'sweets') void loadSweets();
   pubquiz.route(currentView(), state);
   void legal.route(currentView(), state?.me);
+  freunde.route(currentView(),state?.me);
   notruf.route(currentView(),state?.me);
   gehen.route(currentView(),state?.me);
   reise.route(currentView(),state?.me);
@@ -121,6 +124,7 @@ function showRoute(scroll = false) {
   if (scroll) window.scrollTo(0, 0);
 }
 function showLogin() {
+  freunde.route(null,null);
   notruf.route(null,null);
   gehen.route(null,null);
   reise.route(null,null);
