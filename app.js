@@ -1,4 +1,4 @@
-import { ElfenGang } from './elfengang.js?v=20261218';
+import { ElfenGang } from './elfengang.js?v=20261218abend';
 import { Freundeskreis } from './freundeskreis.js?v=20261218gang';
 import { Notruf } from './notruf17.js?v=20261217';
 import { Spaziergang } from './spaziergang.js?v=20261216';
@@ -23,7 +23,7 @@ import { BirthdayVideos } from './birthday-videos.js?v=20261017-v3';
 const api = new QuizApi(config);new BirthdayVideos(api);
 //const notes = new NotesPanel(api, config.supabaseUrl);
 const notes = new NotesPanel(api, config.supabaseUrl);
-const gang=new ElfenGang();
+const gang=new ElfenGang(api);
 const freunde=new Freundeskreis(api);
 const notruf=new Notruf(api);
 const gehen=new Spaziergang(api,()=>refresh());

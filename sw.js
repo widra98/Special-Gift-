@@ -8,6 +8,7 @@ self.addEventListener('push',event=>{
   ack:['Dein Signal wurde bestätigt','Öffne eure App für den aktuellen Stand.','care'],
   mantra:['Ein Mantra für dich','In eurer App wartet ein neuer liebevoller Satz.','mantra'],
   test:['Die Testmitteilung ist da','Mitteilungen auf diesem Handy funktionieren gerade.','care']};
+ if(data.kind==='elfengang' && data.id!=='20261218-1300-4000-8000-000000000001') kinds.elfengang=['Elfen-Gang','Uwe hat dir einen neuen Hinweis geschickt.','kundendienst'];
  const [title,body,route]=kinds[data.kind]||['Für uns','In eurer App wartet eine Mitteilung.','menu'];
  const tag=typeof data.id==='string'?data.kind+':'+data.id:'rq-update';
  event.waitUntil((async()=>{
