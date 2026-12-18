@@ -1,4 +1,5 @@
-import { Freundeskreis } from './freundeskreis.js?v=20261218';
+import { ElfenGang } from './elfengang.js?v=20261218';
+import { Freundeskreis } from './freundeskreis.js?v=20261218gang';
 import { Notruf } from './notruf17.js?v=20261217';
 import { Spaziergang } from './spaziergang.js?v=20261216';
 import { Reisebuero } from './reise15.js?v=20261216entscheidung';
@@ -6,7 +7,7 @@ import { Backstube } from './backstube.js?v=20261214';
 import { Wohnung } from './wohnung.js?v=20261213';
 import { Dimensionsfunk } from './dimensionsfunk.js?v=20261212d';
 import { FotoDuell } from './fotoduell.js?v=20261211';
-import { ElfDesk } from './elfenschule.js?v=20261211';
+import { ElfDesk } from './elfenschule.js?v=20261218gang';
 import { LegalOffice } from './rechtsabteilung.js?v=20261209-schule';
 import {countryCodes, countryName, countryFlag, drawSweetsMap} from './sweets-map.js?v=20261204';
 import { PubQuiz } from './pubquiz.js?v=20261205';
@@ -22,6 +23,7 @@ import { BirthdayVideos } from './birthday-videos.js?v=20261017-v3';
 const api = new QuizApi(config);new BirthdayVideos(api);
 //const notes = new NotesPanel(api, config.supabaseUrl);
 const notes = new NotesPanel(api, config.supabaseUrl);
+const gang=new ElfenGang();
 const freunde=new Freundeskreis(api);
 const notruf=new Notruf(api);
 const gehen=new Spaziergang(api,()=>refresh());
@@ -121,9 +123,11 @@ function showRoute(scroll = false) {
   funk.route(currentView(),state?.me);
   duell.route(currentView(),state?.me);
   void elfDesk.route(currentView(), state?.me);
+  gang.route(currentView(),state);
   if (scroll) window.scrollTo(0, 0);
 }
 function showLogin() {
+  gang.route(null,null);
   freunde.route(null,null);
   notruf.route(null,null);
   gehen.route(null,null);

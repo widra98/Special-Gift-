@@ -3,7 +3,8 @@ self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 self.addEventListener('push',event=>{
  let data={};try{data=event.data?.json()||{};}catch{}
- const kinds={signal:['Ich brauche dich','In eurer App wartet ein Hilfesignal. Bitte schau nach.','care'],
+ const kinds={elfengang:['Elfen-Gang','Uwe hat eure Gruppe umbenannt und dir geschrieben.','kundendienst'],
+  signal:['Ich brauche dich','In eurer App wartet ein Hilfesignal. Bitte schau nach.','care'],
   ack:['Dein Signal wurde bestätigt','Öffne eure App für den aktuellen Stand.','care'],
   mantra:['Ein Mantra für dich','In eurer App wartet ein neuer liebevoller Satz.','mantra'],
   test:['Die Testmitteilung ist da','Mitteilungen auf diesem Handy funktionieren gerade.','care']};
@@ -17,7 +18,7 @@ self.addEventListener('push',event=>{
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
- const route=['care','mantra','menu'].includes(event.notification.data?.route)?event.notification.data.route:'menu';
+ const route=['care','mantra','menu','kundendienst'].includes(event.notification.data?.route)?event.notification.data.route:'menu';
  const target=new URL('./#'+route,self.registration.scope).href;
  event.waitUntil((async()=>{
   const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});

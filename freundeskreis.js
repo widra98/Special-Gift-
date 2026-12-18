@@ -47,7 +47,7 @@ export class Freundeskreis {
     if(this.view===view && this.uid===user?.id)return;
     ++this.generation;
     clearTimeout(this.timer);
-    this.view=view;this.uid=user?.id;this.busy=false;this.reading=false;
+    this.view=view;this.uid=user?.id;this.person=user?.person;this.busy=false;this.reading=false;
     this.cards.replaceChildren();this.chat.replaceChildren();this.list=null;this.lastChat=null;
     this.tile.hidden=true;this.link.hidden=true;
     if(view)this.read();
@@ -71,7 +71,19 @@ export class Freundeskreis {
     try {
       const flags=await this.rpc('status');
       if(g!==this.generation)return;
-      this.tile.hidden=!flags.kachel;this.link.hidden=!flags.chat;
+      this.tile.hidden=!flags.kachel;
+      const canOpen=this.person==='richard' && flags.warte_ms<=23*60*60*1000;
+      this.link.hidden=!flags.chat && !canOpen;
+      this.link.textContent=flags.chat?'Türchen 18 · Uwes Einladung':'Türchen 18 öffnen · Uwes Einladung';
+      this.link.onclick=flags.chat?null:async event=>{
+        event.preventDefault();
+        try{
+          await this.rpc('öffnen');
+          if(g===this.generation)location.hash='freundepost';
+        }catch(err){
+          if(g===this.generation){this.link.textContent=err.message+' · Erneut öffnen';}
+        }
+      };
       if(this.view==='menu')next=flags.kachel?null:flags.warte_ms+30;
       else if(this.view==='kundendienst' && flags.chat)next=null;
       else if(flags.warte_ms>0)next=Math.min(next,flags.warte_ms+30);

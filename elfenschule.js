@@ -172,7 +172,7 @@ export class ElfDesk {
     if ('fotoduell' in data) $('duellTile').hidden = !data.fotoduell;
     const rosePaused = data.fotoduell && data.rosenstand != null && data.rosenstand < 21 && !this.resumeRose;
     if (rosePaused) data = {...data,tippt:null};
-    if ('rosenzeit' in data || data.service !== 'zu') $('elfServiceTile').hidden = data.service === 'zu' && !data.rosenzeit;
+    if ('rosenzeit' in data || data.service !== 'zu') $('elfServiceTile').hidden = data.service === 'zu' && !data.rosenzeit && $('elfServiceTile').dataset.gang !== 'true';
     $('elfSchoolTile').hidden = !this.editor && !data.schule;
     if (!panels[this.view]) return;
     if (this.view === 'feed' && data.schule && !this.editor) void this.checkWelcome();

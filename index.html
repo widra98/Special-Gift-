@@ -15,7 +15,7 @@
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./pubquiz.css?v=20261205">
-  <script type="module" src="./app.js?v=20261218freunde"></script>
+  <script type="module" src="./app.js?v=20261218gang"></script>
   <link rel="stylesheet" href="./reise15.css?v=20261215">
   <link rel="stylesheet" href="./backstube.css?v=20261214">
   <style>
@@ -74,6 +74,7 @@
       </form>
     </section>
     <div id="authenticated" hidden>
+      <aside id="gangNotice" class="panel" role="status" hidden><strong>Uwe hat die Gruppe in „Elfen-Gang“ umbenannt.</strong> <a class="btn-back" href="#kundendienst">Uwes Nachricht lesen</a></aside>
       <aside id="careAlert" class="care-alert" role="alert" hidden></aside>
       <a class="care-shortcut" href="#care">♡ Ich brauche dich</a>
       <section id="view-menu" class="view" hidden>
@@ -90,7 +91,7 @@
           <a class="menu-card" id="backTile" href="#lebkuchen" hidden><span class="menu-icon" aria-hidden="true">🍪</span><strong>Unser Lebkuchenhaus</strong></a>
           <a class="menu-card" id="wohnTile" href="#wohnprojekte" hidden><span class="menu-icon" aria-hidden="true">🏠</span><strong>Wohnungsexposé</strong></a>
           <a class="menu-card" id="duellTile" href="#fotoduell" hidden><span class="menu-icon" aria-hidden="true">📸</span><strong>Fotoduell</strong></a>
-          <a class="menu-card" id="elfServiceTile" href="#kundendienst" hidden><span class="menu-icon" aria-hidden="true">💬</span><strong>Kundenservice</strong></a>
+          <a class="menu-card" id="elfServiceTile" href="#kundendienst" hidden><span class="menu-icon" aria-hidden="true">💬</span><strong data-gang-label="Elfen-Gang">Kundenservice</strong></a>
           <a class="menu-card" id="elfSchoolTile" href="#elfenweiterbildung" hidden><span class="menu-icon" aria-hidden="true">📚</span><strong>Elfenweiterbildung</strong></a>
           <a class="menu-card" href="#movies" id="wishMoviesTile" hidden><span class="menu-icon" aria-hidden="true">🍿</span><span><strong>Wunschfilme</strong><span>Filme, die wir zusammen schauen wollen</span></span></a>
           <a class="menu-card" href="#delivery" id="deliveryReviewsTile" hidden><span class="menu-icon" aria-hidden="true">🍔</span><span><strong>Lieferdienst-Kartei</strong><span>Unsere besten und schlechtesten Lieferdienste</span></span></a>
@@ -161,10 +162,10 @@
       </section>
       <section id="view-spaziergang" class="view" hidden><a class="btn-back" href="#menu">‹ Zum Menü</a><h1>Spaziergang</h1><div id="gehPanel"></div></section>
       <section id="view-reise" class="view" hidden><a class="btn-back" href="#menu">‹ Zum Menü</a><h1>Reisebüro Nordpol</h1><div id="reiseSpiel"></div></section>
-      <section id="view-backpost" class="view" hidden><a class="btn-back" href="#kundendienst">‹ Zum Kundenservice</a><h1>Weihnachtsbäckerei</h1><div id="backChat"></div></section>
+      <section id="view-backpost" class="view" hidden><a class="btn-back" href="#kundendienst" data-gang-label="‹ Zur Elfen-Gang">‹ Zum Kundenservice</a><h1>Weihnachtsbäckerei</h1><div id="backChat"></div></section>
       <section id="view-lebkuchen" class="view" hidden><a class="btn-back" href="#menu">‹ Zum Menü</a><h1>Unser Lebkuchenhaus</h1><div id="backHaus"></div></section>
       <section id="view-wohnpost" class="view" hidden>
-        <a class="btn-back" href="#kundendienst">‹ Zum Kundenservice</a><h1>Kundenservice · Uwes Umzug</h1><div id="wohnChat"></div>
+        <a class="btn-back" href="#kundendienst" data-gang-label="‹ Zur Elfen-Gang">‹ Zum Kundenservice</a><h1 data-gang-label="Elfen-Gang · Uwes Umzug">Kundenservice · Uwes Umzug</h1><div id="wohnChat"></div>
       </section>
       <section id="view-wohnprojekte" class="view" hidden>
         <a class="btn-back" href="#menu">‹ Zum Menü</a><h1 id="wohnTitel">Wohnungsexposé</h1><div id="wohnInhalt"></div>
@@ -174,19 +175,20 @@
         <div id="duellPanel"></div>
       </section>
       <section id="view-dimensionsfunk" class="view" hidden>
-        <a class="btn-back" href="#advent">‹ Zum Kalender</a><h1>Kundenservice · Dimensionsfunk</h1>
+        <a class="btn-back" href="#advent">‹ Zum Kalender</a><h1 data-gang-label="Elfen-Gang · Dimensionsfunk">Kundenservice · Dimensionsfunk</h1>
         <div id="funkLive"></div>
       </section>
       <section id="view-funkprobe" class="view" hidden>
-        <a class="btn-back" href="#advent">‹ Zum Kalender</a><h1>Kundenservice · Dimensionsfunk</h1>
+        <a class="btn-back" href="#advent">‹ Zum Kalender</a><h1 data-gang-label="Elfen-Gang · Dimensionsfunk">Kundenservice · Dimensionsfunk</h1>
         <div id="funkProbe"></div>
       </section>
-      <section id="view-freundepost" class="view" hidden><a href="#kundendienst" class="btn-back">‹ Zum Kundenservice</a><h1>Kundenservice · Uwes Einladung</h1><div id="freundeChat"></div></section>
+      <section id="view-freundepost" class="view" hidden><a href="#kundendienst" class="btn-back" data-gang-label="‹ Zur Elfen-Gang">‹ Zum Kundenservice</a><h1 data-gang-label="Elfen-Gang · Uwes Einladung">Kundenservice · Uwes Einladung</h1><div id="freundeChat"></div><div id="gangEinladung" hidden></div></section>
       <section id="view-freundeskreis" class="view" hidden><a href="#menu" class="btn-back">‹ Zum Menü</a><h1>Freundeskreis</h1><div id="freundePanel"></div></section>
-      <section id="view-notruf" class="view" hidden><a href="#kundendienst" class="btn-back">‹ Zum Kundenservice</a><h1>Kundenservice · Trudchens Notruf</h1><div id="notrufChat"></div></section>
+      <section id="view-notruf" class="view" hidden><a href="#kundendienst" class="btn-back" data-gang-label="‹ Zur Elfen-Gang">‹ Zum Kundenservice</a><h1 data-gang-label="Elfen-Gang · Trudchens Notruf">Kundenservice · Trudchens Notruf</h1><div id="notrufChat"></div></section>
       <section id="view-kundendienst" class="view" hidden>
-        <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1>Kundenservice</h1>
-        <p>Kira, Uwe und Trudchen</p><a class="btn-back" id="freundeThread" href="#freundepost" hidden>Uwes Einladung</a><a class="btn-back" id="notrufThread" href="#notruf" hidden>Trudchens Notruf</a><a class="btn-back" id="funkThread" href="#dimensionsfunk" hidden>Zum Dimensionsfunk</a><a class="btn-back" id="wohnThread" href="#wohnpost" hidden>Uwes Umzug</a><a class="btn-back" id="backThread" href="#backpost" hidden>Zur Weihnachtsbäckerei</a><div id="elfService"></div>
+        <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1 data-gang-label="Elfen-Gang">Kundenservice</h1>
+        <div id="gangService" hidden></div>
+        <p>Kira, Uwe und Trudchen</p><a class="btn-back" id="freundeThread" href="#freundepost" hidden>Türchen 18 · Uwes Einladung</a><a class="btn-back" id="notrufThread" href="#notruf" hidden>Trudchens Notruf</a><a class="btn-back" id="funkThread" href="#dimensionsfunk" hidden>Zum Dimensionsfunk</a><a class="btn-back" id="wohnThread" href="#wohnpost" hidden>Uwes Umzug</a><a class="btn-back" id="backThread" href="#backpost" hidden>Zur Weihnachtsbäckerei</a><div id="elfService"></div>
       </section>
       <section id="view-elfenweiterbildung" class="view" hidden>
         <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1>Elfenweiterbildung</h1>
