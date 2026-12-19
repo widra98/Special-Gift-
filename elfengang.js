@@ -8,7 +8,7 @@ export class ElfenGang {
     this.hints=[];
     this.notice=document.getElementById('gangNotice');
     this.noticeText=this.notice.querySelector('strong');
-    this.posts=['gangService','gangEinladung'].map(id=>document.getElementById(id));
+    this.posts=['gangService'].map(id=>document.getElementById(id));
     for(const post of this.posts) {
       const change=document.createElement('p');change.className='field-hint';change.textContent='18. Dezember · 13:00 Uhr · '+announcement;
       const bubble=document.createElement('article');bubble.className='elf-bubble';
@@ -84,15 +84,7 @@ export class ElfenGang {
       label.textContent=active?label.dataset.gangLabel:label.dataset.original;
     }
     for(const post of this.posts)post.hidden=!active;
-    const reading=this.view==='kundendienst'||this.view==='freundepost';
-    const newest=this.hints.at(-1)?.id||'1';
-    if(active && reading && !document.hidden && this.seen!==newest){
-      if(newest!=='1'||!this.seen){
-        this.seen=newest;try{localStorage.setItem(this.key,newest);}catch{}
-      }
-    }
-    const alreadySeen=this.seen===newest || (newest==='1' && !!this.seen);
-    this.noticeText.textContent=newest==='1'?'Uwe hat die Gruppe in „Elfen-Gang“ umbenannt.':'Uwe hat dir einen neuen Hinweis geschickt.';
-    this.notice.hidden=!active || this.user?.person!=='richard' || alreadySeen || reading;
+    this.notice.hidden=true;
+    for(const post of this.posts)for(const bubble of post.querySelectorAll('.elf-bubble'))bubble.classList.toggle('elf-own',this.user?.person==='kira');
   }
 }

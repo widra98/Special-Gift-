@@ -134,6 +134,14 @@ export class AdventCalendar {
     const editor = this.state.editor;
     const unlocked = d.solved || d.opened;
     try {
+      if (!editor && ((d.slot === 9 && d.day === 19) || (d.slot === 16 && d.day === 20))) {
+        await this.api.rpc('rq_dezember_dialog',{aktion:'öffnen',daten:{tag:d.day}});
+        if(ticket===this.serial) {
+          window.dispatchEvent(new CustomEvent('dezember-post',{detail:d.day}));
+          location.hash='kundendienst';
+        }
+        return;
+      }
       if (d.slot === 21 && d.day === 18 && !editor) {
         await this.api.rpc('rq_freunde18',{aktion:'öffnen'});
         if(ticket===this.serial)location.hash='freundepost';

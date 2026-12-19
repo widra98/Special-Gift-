@@ -1,4 +1,5 @@
-import { ElfenGang } from './elfengang.js?v=20261218abend';
+import { DezemberPost } from './dezemberpost.js?v=20261220';
+import { ElfenGang } from './elfengang.js?v=20261220';
 import { Freundeskreis } from './freundeskreis.js?v=20261218gang';
 import { Notruf } from './notruf17.js?v=20261217';
 import { Spaziergang } from './spaziergang.js?v=20261216';
@@ -7,11 +8,11 @@ import { Backstube } from './backstube.js?v=20261214';
 import { Wohnung } from './wohnung.js?v=20261213';
 import { Dimensionsfunk } from './dimensionsfunk.js?v=20261212d';
 import { FotoDuell } from './fotoduell.js?v=20261211';
-import { ElfDesk } from './elfenschule.js?v=20261218gang';
+import { ElfDesk } from './elfenschule.js?v=20261220';
 import { LegalOffice } from './rechtsabteilung.js?v=20261209-schule';
 import {countryCodes, countryName, countryFlag, drawSweetsMap} from './sweets-map.js?v=20261204';
 import { PubQuiz } from './pubquiz.js?v=20261205';
-import { AdventCalendar } from './advent.js?v=20261218freunde';
+import { AdventCalendar } from './advent.js?v=20261220';
 import { Features } from './features.js?v=20261017-albums';
 import { MoodsPanel } from './moods.js?v=20261016-moods';
 import { TogetherPanel } from './together.js?v=20261016-together';
@@ -23,6 +24,7 @@ import { BirthdayVideos } from './birthday-videos.js?v=20261017-v3';
 const api = new QuizApi(config);new BirthdayVideos(api);
 //const notes = new NotesPanel(api, config.supabaseUrl);
 const notes = new NotesPanel(api, config.supabaseUrl);
+const dezember=new DezemberPost(api);
 const gang=new ElfenGang(api);
 const freunde=new Freundeskreis(api);
 const notruf=new Notruf(api);
@@ -52,7 +54,7 @@ const el = (tag, className, text) => {
   if (text !== undefined) node.textContent = text;
   return node;
 };
-const views = ['menu', 'quiz', 'create', 'notes', 'wishes', 'mystery', 'gallery', 'rewards', 'match', 'moods', 'journal', 'mantra', 'care', 'advent', 'movies', 'delivery', 'cleaning', 'sweets', 'pubquiz', 'rechtsabteilung', 'kundendienst', 'elfenweiterbildung','fotoduell','dimensionsfunk','funkprobe','wohnpost','wohnprojekte','backpost','lebkuchen','reise','spaziergang','notruf','freundepost','freundeskreis'];
+const views = ['menu', 'quiz', 'create', 'notes', 'wishes', 'mystery', 'gallery', 'rewards', 'match', 'moods', 'journal', 'mantra', 'care', 'advent', 'movies', 'delivery', 'cleaning', 'sweets', 'pubquiz', 'rechtsabteilung', 'kundendienst', 'elfenweiterbildung','fotoduell','dimensionsfunk','funkprobe','wohnpost','wohnprojekte','backpost','lebkuchen','reise','spaziergang','notruf','freundepost','freundeskreis','paarzeit','geschenkepruefung'];
 let rewards = [];
 let state = null;
 let answer = null;
@@ -124,9 +126,11 @@ function showRoute(scroll = false) {
   duell.route(currentView(),state?.me);
   void elfDesk.route(currentView(), state?.me);
   gang.route(currentView(),state);
+  dezember.route(currentView(),state?.me);
   if (scroll) window.scrollTo(0, 0);
 }
 function showLogin() {
+  dezember.route(null,null);
   gang.route(null,null);
   freunde.route(null,null);
   notruf.route(null,null);

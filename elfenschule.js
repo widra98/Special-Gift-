@@ -28,6 +28,7 @@ const invitation = 'Super, danke dass wir Sie dafür einspannen dürfen! Aber vo
 export class ElfDesk {
   constructor(api, refreshPoints) {
     this.api = api;
+    this.dezVerlauf = $('dezVerlauf');
     this.refreshPoints = refreshPoints;
     this.serial = 0;
     this.reset();
@@ -195,12 +196,13 @@ export class ElfDesk {
     if (this.view === 'feed') { root.append(el('p','Die Einladung steht noch aus.')); return; }
     const step = data[this.view];
     if (step === 'zu' && data.rosenstand == null && data.appellstand == null && !data.fotoduell) {
-      if (this.view === 'service') root.append(el('p','Der Kundendienst öffnet mit Türchen 9.'));
+      if (this.view === 'service') root.append(this.dezVerlauf);
       return;
     }
     const log = el('div','','elf-log');
     log.setAttribute('role','log');
     const box = el('div','','elf-post');
+    let inserted = false;
     for (const msg of data.chat) {
       if (msg.sender === 'System') {
         log.append(el('p',msg.text,'rose-notice')); continue;
@@ -215,12 +217,14 @@ export class ElfDesk {
       const own = this.editor ? msg.sender !== 'Richard' : msg.sender === 'Richard';
       const b = el('div','',own ? 'elf-bubble elf-own' : 'elf-bubble');
       b.append(el('strong',msg.sender),el('p',msg.text)); log.append(b);
+      if (this.view === 'service' && !inserted && msg.sender === 'Kira' && msg.text.includes('Das mit dem Bart entscheide heute ich.')) {
+        log.append(this.dezVerlauf); inserted = true;
+      }
     }
+    if (this.view === 'service' && !inserted) log.append(this.dezVerlauf);
     box.append(log); root.append(box);
-    if (this.view === 'service' && data.recht !== 'zu') box.append(link('Zur Rechtsabteilung','#rechtsabteilung'));
-    if (data.schule) box.append(link('Zur Elfenweiterbildung','#elfenweiterbildung'));
+    if (this.view !== 'service' && data.schule) box.append(link('Zur Elfenweiterbildung','#elfenweiterbildung'));
     if (this.view === 'service' && data.fotoduell) {
-      box.append(link('Zum Fotoduell','#fotoduell'));
       if (step === 'zu' && data.rosenstand == null) return;
       if (rosePaused && !this.editor) {
         box.append(button('Rosenpost weiterlesen',()=>{this.resumeRose=true;this.key='';void this.read();}));

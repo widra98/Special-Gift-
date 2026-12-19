@@ -15,7 +15,7 @@
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./pubquiz.css?v=20261205">
-  <script type="module" src="./app.js?v=20261218abend"></script>
+  <script type="module" src="./app.js?v=20261220"></script>
   <link rel="stylesheet" href="./reise15.css?v=20261215">
   <link rel="stylesheet" href="./backstube.css?v=20261214">
   <style>
@@ -85,6 +85,8 @@
           <a id="mantraHome" class="mantra-home" href="#mantra"></a>
           <a class="menu-card advent-menu" href="#advent"><span class="menu-icon" aria-hidden="true">✶</span><span><strong>Adventskalender</strong><span>24 Türchen für Richard · Dezember 2026</span></span></a>
           <a class="menu-card" href="#rechtsabteilung" id="legalTile" hidden><span class="menu-icon" aria-hidden="true">⚖️</span><span><strong>Rechtsabteilung Weihnachtsmann GmbH</strong></span></a>
+          <a class="menu-card" id="paarTile" href="#paarzeit" hidden><span class="menu-icon" aria-hidden="true">💞</span><strong>Worauf hast du Lust?</strong></a>
+          <a class="menu-card" id="probeTile" href="#geschenkepruefung" hidden><span class="menu-icon" aria-hidden="true">🎁</span><strong>Geschenkeprüfung</strong></a>
           <a class="menu-card" id="freundeTile" href="#freundeskreis" hidden><span class="menu-icon" aria-hidden="true">🫶</span><strong>Freundeskreis</strong></a>
           <a class="menu-card" id="gehTile" href="#spaziergang" hidden><span class="menu-icon" aria-hidden="true">👣</span><strong>Spaziergang</strong></a>
           <a class="menu-card" id="reiseTile" href="#reise" hidden><span class="menu-icon" aria-hidden="true">🧳</span><strong>Reisebüro Nordpol</strong></a>
@@ -182,13 +184,14 @@
         <a class="btn-back" href="#advent">‹ Zum Kalender</a><h1 data-gang-label="Elfen-Gang · Dimensionsfunk">Kundenservice · Dimensionsfunk</h1>
         <div id="funkProbe"></div>
       </section>
-      <section id="view-freundepost" class="view" hidden><a href="#kundendienst" class="btn-back" data-gang-label="‹ Zur Elfen-Gang">‹ Zum Kundenservice</a><h1 data-gang-label="Elfen-Gang · Uwes Einladung">Kundenservice · Uwes Einladung</h1><div id="freundeChat"></div><div id="gangEinladung" hidden></div></section>
+      <section id="view-freundepost" class="view" hidden><a href="#kundendienst" class="btn-back" data-gang-label="‹ Zur Elfen-Gang">‹ Zum Kundenservice</a><h1 data-gang-label="Elfen-Gang · Uwes Einladung">Kundenservice · Uwes Einladung</h1><div id="freundeChat"></div></section>
+      <section id="view-paarzeit" class="view" hidden><a href="#menu" class="btn-back">‹ Zum Menü</a><h1>Worauf hast du Lust?</h1><div id="paarPanel" class="panel"></div></section>
+      <section id="view-geschenkepruefung" class="view" hidden><a href="#menu" class="btn-back">‹ Zum Menü</a><h1 id="probeTitel">Geschenkeprüfung</h1><div id="probePanel" class="panel"></div></section>
       <section id="view-freundeskreis" class="view" hidden><a href="#menu" class="btn-back">‹ Zum Menü</a><h1>Freundeskreis</h1><div id="freundePanel"></div></section>
       <section id="view-notruf" class="view" hidden><a href="#kundendienst" class="btn-back" data-gang-label="‹ Zur Elfen-Gang">‹ Zum Kundenservice</a><h1 data-gang-label="Elfen-Gang · Trudchens Notruf">Kundenservice · Trudchens Notruf</h1><div id="notrufChat"></div></section>
       <section id="view-kundendienst" class="view" hidden>
         <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1 data-gang-label="Elfen-Gang">Kundenservice</h1>
-        <div id="gangService" hidden></div>
-        <p>Kira, Uwe und Trudchen</p><a class="btn-back" id="freundeThread" href="#freundepost" hidden>Türchen 18 · Uwes Einladung</a><a class="btn-back" id="notrufThread" href="#notruf" hidden>Trudchens Notruf</a><a class="btn-back" id="funkThread" href="#dimensionsfunk" hidden>Zum Dimensionsfunk</a><a class="btn-back" id="wohnThread" href="#wohnpost" hidden>Uwes Umzug</a><a class="btn-back" id="backThread" href="#backpost" hidden>Zur Weihnachtsbäckerei</a><div id="elfService"></div>
+        <p>Kira, Uwe und Trudchen</p><a class="btn-back" id="freundeThread" href="#freundepost" hidden>Türchen 18 · Uwes Einladung</a><a class="btn-back" id="notrufThread" href="#notruf" hidden>Trudchens Notruf</a><a class="btn-back" id="funkThread" href="#dimensionsfunk" hidden>Zum Dimensionsfunk</a><a class="btn-back" id="wohnThread" href="#wohnpost" hidden>Uwes Umzug</a><a class="btn-back" id="backThread" href="#backpost" hidden>Zur Weihnachtsbäckerei</a><div id="elfService"></div><div id="dezVerlauf" class="elf-log"><div id="gangService" class="elf-log" hidden></div><div id="dezPost" class="elf-log"></div></div>
       </section>
       <section id="view-elfenweiterbildung" class="view" hidden>
         <a class="btn-back" href="#menu">‹ Zurück zum Menü</a><h1>Elfenweiterbildung</h1>
